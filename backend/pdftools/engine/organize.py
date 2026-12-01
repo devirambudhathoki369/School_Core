@@ -59,7 +59,16 @@ def copy_pages(pdf, indexes):
     out = pikepdf.new()
     for i in indexes:
         out.pages.append(pdf.pages[i])
+    only_what_is_used(out)
     return out
+
+
+def only_what_is_used(pdf):
+    """
+    Many programs give every page of a document one shared list of all its
+    pictures and fonts, so a page taken out of it would bring every picture along.
+    """
+    pdf.remove_unreferenced_resources()
 
 
 def split(ctx, sources, options):
@@ -102,25 +111,37 @@ def split(ctx, sources, options):
 
 
 def by_size(ctx, pdf, most):
-    """Runs of pages, each saving to at most `most` bytes."""
-    groups, current = [], []
-    for i in range(len(pdf.pages)):
-        ctx.progress(i, len(pdf.pages), "Measuring pages")
-        trial = current + [i]
-        with copy_pages(pdf, trial) as part:
+    """Runs of pages, each saving to at most `most` bytes: the longest run that fits, found by halving."""
+    total, groups, start, guess = len(pdf.pages), [], 0, 8
+
+    def size(first, last):
+        with copy_pages(pdf, range(first, last)) as part:
             path = ctx.scratch(".pdf")
             save_pdf(part, path)
-            size = path.stat().st_size
+            found = path.stat().st_size
             path.unlink()
-        if size > most and current:
-            groups.append(current)
-            current = [i]
-        else:
-            if size > most:
-                ctx.note(f"Page {i + 1} alone is bigger than the size asked for.")
-            current = trial
-    if current:
-        groups.append(current)
+            return found
+
+    while start < total:
+        ctx.progress(start, total, f"Measuring page {start + 1} of {total}")
+        # `fits` is known to fit, `over` is known not to
+        fits, over, trial = start, total + 1, min(total, start + guess)
+        while True:
+            if size(start, trial) <= most:
+                fits = trial
+                if trial == total:
+                    break
+                trial = min(total, start + 2 * (trial - start)) if over > total else (fits + over) // 2
+            else:
+                over = trial
+                trial = (fits + over) // 2
+            if over - fits <= 1 or trial <= start:
+                break
+        if fits == start:
+            ctx.note(f"Page {start + 1} alone is bigger than the size asked for.")
+            fits = start + 1
+        groups.append(list(range(start, fits)))
+        guess, start = max(1, fits - start), fits
     return groups
 
 
@@ -155,6 +176,7 @@ def organize(ctx, sources, options):
                 if turn:
                     out.pages[-1].rotate(turn // 90 * 90, relative=True)
                 size = shown_size(out.pages[-1])
+            only_what_is_used(out)
             save_pdf(out, out_path(ctx, f"{sources[0].stem} organized", "pdf"))
     finally:
         for manager, _ in opened:

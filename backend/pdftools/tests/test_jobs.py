@@ -104,6 +104,21 @@ class JobTests(PdfToolsCase):
         with mock.patch.object(jobs.shutil, "disk_usage", return_value=mock.Mock(free=10)):
             self.assertEqual(self.send("rotate", [upload(a_pdf())], {"angle": "90"}).status_code, 503)
 
+    def test_one_person_cannot_take_everyones_room(self):
+        job = self.run_tool("rotate", [upload(a_pdf())], {"angle": "90"})
+        with mock.patch.object(jobs, "MOST_EACH", 10):
+            refused = self.send("rotate", [upload(a_pdf())], {"angle": "90"})
+            self.assertEqual(refused.status_code, 503)
+            self.assertIn("delete some", refused.data["message"])
+            self.assertEqual(self.send("rotate", [upload(a_pdf())], {"angle": "90"}, client=self.outsider).status_code, 202)
+            self.admin.delete(f"/pdf-tools/jobs/{job['job']}")
+            self.assertEqual(self.send("rotate", [upload(a_pdf())], {"angle": "90"}).status_code, 202)
+
+    def test_a_job_that_fails_leaves_nothing(self):
+        job = self.run_tool("split", [upload(a_pdf(2))], {"mode": "ranges", "pages": "1; 9"})
+        self.assertEqual(job["status"], "failed")
+        self.assertFalse((Path(self.folder) / "jobs" / job["job"] / "out").exists())
+
     def test_starting_is_rate_limited(self):
         with mock.patch("pdftools.views.BaseViews.JobStartThrottle.rate", "2/min"):
             codes = [self.send("rotate", []).status_code for _ in range(3)]

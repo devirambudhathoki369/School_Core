@@ -6,6 +6,7 @@ import shutil
 import signal
 import subprocess
 import tempfile
+import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -15,6 +16,8 @@ from .errors import ToolError, Unavailable
 from .names import clean_stem
 
 MAX_PAGES = 1000
+# All a job's files together: what it was given, what it is doing, what it has made.
+MOST_SPACE = 400 * 1024 * 1024
 # Pillow refuses a bigger picture: a few kilobytes can claim gigabytes of pixels.
 MAX_PIXELS = 80_000_000
 
@@ -34,9 +37,20 @@ class Context:
         self.made = []  # results, in the order they were made
         self.secrets = secrets or {}
         self._progress = progress or (lambda done, total, text: None)
+        self._looked = 0.0
 
     def progress(self, done, total, text=""):
+        self.check_room()
         self._progress(done, total, text)
+
+    def check_room(self):
+        """One job's files may not fill the server's disk, whatever was asked of it."""
+        now = time.monotonic()
+        if now - self._looked < 1:
+            return
+        self._looked = now
+        if sum(f.stat().st_size for f in self.folder.rglob("*") if f.is_file()) > MOST_SPACE:
+            raise ToolError("This would make more than the server has room for. Do fewer pages or files at a time.")
 
     def note(self, text):
         """Something the person should know about the result."""

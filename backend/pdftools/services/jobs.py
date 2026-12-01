@@ -31,6 +31,8 @@ logger = logging.getLogger("django.request")
 TTL = 3600
 MOST_ACTIVE = 3  # per account
 MOST_DISK = 3 * 1024**3
+# One person's share of it, so that nobody can leave the others without room.
+MOST_EACH = 800 * 1024**2
 LEAST_FREE = 1024**3
 _children = []
 _timer = None
@@ -113,8 +115,10 @@ def used(root):
     return sum(f.stat().st_size for f in root.rglob("*") if f.is_file())
 
 
-def make_room():
+def make_room(owner=None):
     root = directory()
+    if owner and sum(used(folder) for folder, _ in mine(owner)) > MOST_EACH:
+        raise Full("Your files from the last hour take a lot of room. Download and delete some of them first, on the PDF tools page.")
     if shutil.disk_usage(root).free < LEAST_FREE:
         raise Full("The server is short of disk space. Tell whoever runs it.")
     if used(root) > MOST_DISK:
@@ -239,7 +243,7 @@ def start(owner, school, tool, options, files, assets=()):
     active = sum(1 for folder, _ in mine(owner) if alive(folder))
     if active >= MOST_ACTIVE:
         raise Busy("You have three files being worked on. Wait for one of them to finish.")
-    make_room()
+    make_room(owner)
     folder, info, told = make(owner, school, tool, options, files, assets)
     try:
         launch(folder, info, told)

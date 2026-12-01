@@ -83,10 +83,17 @@ def limit(seconds, megabytes):
     if megabytes:
         resource.setrlimit(resource.RLIMIT_AS, (megabytes * 1024 * 1024,) * 2)
     os.nice(5)
+    try:
+        # should the server ever run out of memory, this goes, not the database
+        Path("/proc/self/oom_score_adj").write_text("900")
+    except OSError:
+        pass
 
 
 def collect(ctx):
     files = results(ctx)
+    ctx._looked = 0.0
+    ctx.check_room()
     if len(files) > 1:
         bundle = ctx.folder / "all.zip"
         with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as out:
@@ -99,7 +106,7 @@ def main():
     folder = Path(sys.argv[1])
     job = json.load(sys.stdin)
     status = Status(folder)
-    held = None
+    held, done = None, False
     try:
         status.write(status="queued")
         held = slot(job["slots"], job["workers"])
@@ -116,6 +123,7 @@ def main():
         signal.alarm(0)
         (folder / "data.json").write_text(json.dumps(ctx.data))
         status.write(status="done", files=files, notes=ctx.notes, zip=len(files) > 1)
+        done = True
     except Unavailable as error:
         status.write(status="failed", message=str(error), kind="unavailable")
     except ToolError as error:
@@ -129,8 +137,10 @@ def main():
         status.write(status="failed", message="Something in this file could not be handled. Try Repair PDF on it first.")
     finally:
         signal.alarm(0)
-        for name in ("tmp", "in"):
+        for name in ("tmp", "in") if done else ("tmp", "in", "out"):
             shutil.rmtree(folder / name, ignore_errors=True)
+        if not done:
+            (folder / "all.zip").unlink(missing_ok=True)
         for path in folder.glob("step-*"):
             shutil.rmtree(path, ignore_errors=True)
         if held:
