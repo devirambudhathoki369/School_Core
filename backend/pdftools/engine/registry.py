@@ -139,8 +139,9 @@ tool("scan_to_pdf", "Scan to PDF", "to", "Photograph paper with your phone and g
               flag("trim", "Cut away the table around the paper", True)))
 
 tool("pdf_to_word", "PDF to Word", "from", "Turn a PDF into a Word file you can edit.", "convert.to_word", files=(1, 5), makes="docx", chain=True, action="Convert",
-     options=(READ_SCANS, READ_IN, flag("drop_running", "Leave out headers and footers that repeat"), PAGES))
-tool("pdf_to_powerpoint", "PDF to PowerPoint", "from", "Turn a PDF into slides you can edit.", "convert.to_powerpoint", files=(1, 5), makes="pptx", chain=True, action="Convert", options=(READ_SCANS, READ_IN, PAGES))
+     options=(choice("format", "Format", (("docx", "DOCX"), ("doc", "DOC, for Word before 2007"))), READ_SCANS, READ_IN, flag("drop_running", "Leave out headers and footers that repeat"), PAGES))
+tool("pdf_to_powerpoint", "PDF to PowerPoint", "from", "Turn a PDF into slides you can edit.", "convert.to_powerpoint", files=(1, 5), makes="pptx", chain=True, action="Convert",
+     options=(choice("format", "Format", (("pptx", "PPTX"), ("ppt", "PPT, for PowerPoint before 2007"))), READ_SCANS, READ_IN, PAGES))
 tool("pdf_to_excel", "PDF to Excel", "from", "Take the tables out of a PDF into Excel.", "convert.to_excel", files=(1, 5), makes="xlsx", chain=True, action="Convert",
      options=(choice("take", "Take", (("tables", "The tables"), ("all", "All the text"))), choice("sheets", "Sheets", (("page", "One for each page"), ("one", "All on one"))),
               flag("numbers", "Turn figures into numbers", True), READ_SCANS, READ_IN, PAGES))

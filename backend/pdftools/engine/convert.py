@@ -9,6 +9,7 @@ import pypdfium2
 from . import layout
 from .common import open_pdf, out_path, parse_pages, save_pdf
 from .errors import ToolError
+from .office import to_older
 
 DEVANAGARI = re.compile(r"[\u0900-\u097f]")
 
@@ -41,7 +42,10 @@ def readable(ctx, source, options, pages=None):
 def to_word(ctx, sources, options):
     for source in sources:
         _, pages = readable(ctx, source, options)
-        build_word(ctx, pages, options).save(str(out_path(ctx, source.stem, "docx")))
+        target = out_path(ctx, source.stem, "docx")
+        build_word(ctx, pages, options).save(str(target))
+        if options.get("format") == "doc":
+            to_older(ctx, target, "doc")
 
 
 def build_word(ctx, pages, options):
@@ -269,7 +273,10 @@ def to_powerpoint(ctx, sources, options):
         if scanned:
             ctx.note("The pages are scans, so each slide shows the scan and its text is in the notes.")
         show.core_properties.title = source.stem
-        show.save(str(out_path(ctx, source.stem, "pptx")))
+        target = out_path(ctx, source.stem, "pptx")
+        show.save(str(target))
+        if options.get("format") == "ppt":
+            to_older(ctx, target, "ppt")
 
 
 def add_textbox(slide, para, scale):

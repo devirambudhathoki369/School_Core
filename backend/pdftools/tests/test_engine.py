@@ -365,6 +365,17 @@ class OfficeTests(EngineCase):
         office.to_pdf(self.ctx, [self.source(buffer.getvalue(), "marks.xlsx")], self.options("excel_to_pdf", fit_width=True))
         self.assertEqual(len(self.made()), 2)
 
+    def test_the_older_formats(self):
+        for tool, build, ext in (("pdf_to_word", convert.to_word, "doc"), ("pdf_to_powerpoint", convert.to_powerpoint, "ppt")):
+            ctx = Context(self.folder / ext)
+            build(ctx, [self.source(a_pdf(1, "Old office"))], self.options(tool, format=ext))
+            (path,) = common.results(ctx)
+            self.assertEqual(path.name, f"report.{ext}")
+            self.assertEqual(path.read_bytes()[:8], bytes.fromhex("d0cf11e0a1b11ae1"))  # the old Office container
+            again = Context(self.folder / f"{ext}-back")
+            office.to_pdf(again, [Source(path, path.name)], {})
+            self.assertIn("Old office", self.text(next(again.out.iterdir())))
+
     def test_a_document_cannot_make_the_server_fetch_things(self):
         with Trap() as trap:
             rels = f'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="{trap.url}/x.png" TargetMode="External"/></Relationships>'

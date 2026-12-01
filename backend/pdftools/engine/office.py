@@ -6,7 +6,7 @@ import shutil
 import zipfile
 from urllib.parse import quote
 
-from .common import need_program, out_path, run
+from .common import Source, need_program, out_path, run
 from .errors import ToolError
 
 OOXML = {"docx", "docm", "dotx", "xlsx", "xlsm", "xltx", "pptx", "pptm", "ppsx", "potx"}
@@ -41,6 +41,19 @@ def to_pdf(ctx, sources, options):
         shutil.move(made, out_path(ctx, source.stem, "pdf"))
 
 
+OLDER = {"doc": ("writer", "MS Word 97"), "ppt": ("impress", "MS PowerPoint 97")}
+
+
+def to_older(ctx, path, ext):
+    """A DOCX or PPTX just made, saved again as the DOC or PPT older Office opens."""
+    office = need_program("LibreOffice", "soffice", "libreoffice")
+    made = convert(ctx, office, Source(path, path.name), {"to": f"{ext}:{OLDER[ext][1]}"})
+    target = path.with_suffix(f".{ext}")
+    shutil.move(made, target)
+    path.unlink()
+    ctx.made[ctx.made.index(path)] = target
+
+
 def convert(ctx, office, source, options=None):
     options = options or {}
     folder = ctx.tmp / f"office-{os.urandom(4).hex()}"
@@ -54,7 +67,7 @@ def convert(ctx, office, source, options=None):
     if source.ext in ("xlsx", "xlsm") and (options.get("landscape") or options.get("fit_width")):
         set_sheet_page(work, options)
     kind = "calc" if source.ext in ("xls", "xlsx", "xlsm", "ods", "csv") else "impress" if source.ext in ("ppt", "pptx", "pptm", "ppsx", "odp") else "writer"
-    target = f"pdf:{kind}_pdf_Export"
+    target = options.get("to") or f"pdf:{kind}_pdf_Export"
     command = [
         office, f"-env:UserInstallation=file://{quote(str(folder / 'profile'))}", "--headless", "--norestore",
         "--nolockcheck", "--nodefault", "--nofirststartwizard", "--convert-to", target, "--outdir", folder / "out",
@@ -66,7 +79,7 @@ def convert(ctx, office, source, options=None):
         "http_proxy": "http://127.0.0.1:9", "https_proxy": "http://127.0.0.1:9", "SAL_USE_VCLPLUGIN": "svp",
     }
     code, _, _ = run(command + [work], timeout=170, env=env, cwd=folder)
-    made = folder / "out" / "in.pdf"
+    made = folder / "out" / f"in.{target.split(':')[0]}"
     if not made.exists() or made.stat().st_size < 100:
         raise ToolError(
             f"{source.name} could not be converted. If it has a password, remove it first; "

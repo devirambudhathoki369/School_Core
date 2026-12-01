@@ -13,7 +13,7 @@ from .BaseViews import JobStartThrottle, PdfToolsView, check_files, tool_for_req
 
 TYPES = {
     "pdf": "application/pdf", "zip": "application/zip", "jpg": "image/jpeg", "png": "image/png", "md": "text/markdown; charset=utf-8",
-    "txt": "text/plain; charset=utf-8",
+    "txt": "text/plain; charset=utf-8", "doc": "application/msword", "ppt": "application/vnd.ms-powerpoint",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
