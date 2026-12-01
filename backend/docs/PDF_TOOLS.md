@@ -49,7 +49,7 @@ else is affected, and neither is the site when the Python libraries are missing.
 |---|---|---|
 | `PDF_TOOLS_DIR` | a folder under the system's temporary one | where files are while they are worked on. Never under `MEDIA_ROOT` |
 | `PDF_TOOLS_WORKERS` | 1 | files worked on at once; the rest wait their turn |
-| `PDF_TOOLS_MEMORY_MB` | 1500 | the most memory one may use (each kind was run at 1000) |
+| `PDF_TOOLS_MEMORY_MB` | 1500 | the most address space one may have. Right for a 2 GB server: a 20 MB Word file with 237 pictures needs 2500 and is refused politely. Raise it where there is memory (it really used 1.5 GB) |
 | `PDF_TOOLS_SECONDS` | 240 | the longest one may take |
 | `PDF_TOOLS_MAX_MB` | 24 | all the files of one job together. The proxy's body limit must be a little more |
 | `ANTHROPIC_API_KEY` | none | turns on Translate, and makes the summary Claude's |
@@ -69,6 +69,10 @@ else is affected, and neither is the site when the Python libraries are missing.
    once, with the button). The server clears them as it is used and by a timer;
    `manage.py clean_pdf_jobs` does it from a schedule. Under Docker the `jobs`
    profile runs it twice an hour (`ENABLE_PDF_CLEANUP`, on).
+
+One job's files may take 400 MB and one person's 800 MB, so nobody can leave the
+others without room. Should the server run out of memory, the kernel is told to
+end a PDF job before anything else.
 
 Nothing about a job is kept in the database. Saved workflows and signing
 requests are, and are in the school's export.
@@ -90,6 +94,14 @@ requests are, and are in the school's export.
 - **Nepali** that copies wrongly, and the old fonts (Preeti, Kantipur and the
   rest), are read off the page with OCR for Word, Excel, Markdown, summaries,
   translation and searching in Redact. The result says so.
+- **PDF to Word** gives each line and gap the height it had, and turns running
+  headers, footers and page numbers into Word's own. Checked on the user manuals:
+  215 pages became 224 and 196 became 204 when laid out again, with no word lost.
+- **Leaving out headers and footers** takes only a line that is the same on most
+  pages, or a page's number that goes up by one. A line that differs any other way
+  ("Roll No 12") is content and stays.
+- **HTML to PDF** checks that the page's words reached the paper; a layout that
+  does not break into sheets is laid out again plainly, and the result says so.
 - **Protect** uses AES-256, with a different random owner password, so whoever
   opens the file cannot lift its restrictions with the same one.
 - **AI Summarizer and Translate** are the only tools that send anything off the
