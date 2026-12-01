@@ -5,6 +5,7 @@
 // shows its title alone; that is better than a sentence that guesses.
 
 const SCHOOL = {
+    'pdf-tools': "Merge, convert, edit, sign and protect PDFs.",
     'view-bus-tracking': "Where each school bus is right now.",
 
     'enrollment.students': "Find a student, open their profile, or collect their fees.",

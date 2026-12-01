@@ -15,6 +15,7 @@ import { SignOthers, SignSelf } from "./editors/Sign";
 import { FormCreate, FormFill, useForm } from "./editors/Forms";
 import Compare from "./editors/Compare";
 import Scan from "./editors/Scan";
+import StampPreview from "./editors/StampPreview";
 import SignRequests, { SentLinks } from "./SignRequests";
 import styles from "./pdfTools.module.css";
 
@@ -147,7 +148,7 @@ export default function ToolPage({ spec, catalog }) {
                                 {!files.length && !(spec.editor === "web" && String(options.url || "").trim()) && <Drop spec={spec} onFiles={add} maxMb={catalog.max_mb}
                                     note={spec.editor === "compare" ? "Choose the older version first, then the newer one." : undefined} />}
                                 {files.length > 0 && (!main || spec.editor === "organize") && <FileList spec={spec} files={files} setFiles={setFiles} onFiles={add} ordered={spec.max_files > 1 && spec.editor !== "organize"} />}
-                                {files.length > 0 && <EditorFor key={files[0].id} spec={spec} files={files} options={options} setOptions={setOptions} setPictures={setPictures} tab={tab} form={form} setRequest={setRequest} />}
+                                {files.length > 0 && <EditorFor key={files[0].id} pictures={pictures} spec={spec} files={files} options={options} setOptions={setOptions} setPictures={setPictures} tab={tab} form={form} setRequest={setRequest} />}
                             </div>
                             <aside className={styles.side}>
                                 {main && files.length > 0 && spec.max_files === 1 && <p className={styles.current} title={files[0].file.name}>{files[0].file.name}<button type="button" onClick={again}>Change file</button></p>}
@@ -205,8 +206,12 @@ function whatIsMissing(spec, options, { pictures, tab, request, form }) {
     return "";
 }
 
-function EditorFor({ spec, files, options, setOptions, setPictures, tab, form, setRequest }) {
+function EditorFor({ spec, files, options, setOptions, pictures, setPictures, tab, form, setRequest }) {
     const file = files[0].file;
+    if (spec.code === "watermark" || spec.code === "page_numbers") {
+        const nothing = spec.code === "watermark" && (options.kind === "image" ? !pictures.length : !String(options.text || "").trim());
+        return nothing ? null : <StampPreview kind={spec.code} file={file} options={options} picture={options.kind === "image" ? pictures[0] : null} />;
+    }
     if (spec.editor === "pick") return <PagePicker file={file} options={options} setOptions={setOptions} />;
     if (spec.editor === "organize") return <Organizer files={files} onPlan={(pages) => setOptions((now) => ({ ...now, pages }))} />;
     if (spec.editor === "crop") return options.mode === "area" ? <CropArea file={file} options={options} setOptions={setOptions} /> : null;

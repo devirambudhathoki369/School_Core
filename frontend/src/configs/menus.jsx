@@ -348,10 +348,11 @@ const adminMenu = [
     },
     {
         section: "Facilities",
-        // Not a row of the rail: a section of its own at /pdf-tools, opened by
-        // the button in the header (components/pdf_tools/HeaderLink.jsx). The
-        // entry is what the school's grant and the staff permission hang on.
-        id: PERMISSIONS.PDF_TOOLS.USE, hidden: true,
+        // A section of its own at /pdf-tools, opened by the button in the
+        // header (components/pdf_tools/HeaderLink.jsx). A narrow phone has no
+        // room for that button beside the school's name, so there this row is
+        // the way in.
+        id: PERMISSIONS.PDF_TOOLS.USE,
         name: "PDF tools", view: 'pdf-tools', profileFlag: 'uses_pdf_tools',
         prefix: <DocumentDuplicateIcon className="icon" />,
     },
