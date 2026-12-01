@@ -1,7 +1,7 @@
 # PDF tools
 
 A section of its own at `/pdf-tools`, opened from a button in the portal's
-header: every tool as a box, and each box opens that tool's page. It is a
+header (on a narrow phone, from the menu, where the school's name needs the room): every tool as a box, and each box opens that tool's page. It is a
 facility (`pdf_tools`), off until the superadmin ticks it for a school
 (School/Admin > Facilities). A school admin then has all of it; a member of
 staff needs the PDF tools permission (2801).
@@ -13,7 +13,7 @@ staff needs the PDF tools permission (2801).
 | Organize pages | Merge, Split, Organize, Rotate, Crop, Page numbers |
 | Improve a file | Compress, Repair, OCR, PDF to PDF/A |
 | Make a PDF | from Word, PowerPoint, Excel, JPG, HTML or a web address, a phone's camera |
-| Turn a PDF into | Word, PowerPoint, Excel, JPG, Markdown |
+| Turn a PDF into | Word (DOCX or DOC), PowerPoint (PPTX or PPT), Excel, JPG, Markdown |
 | Edit and sign | Edit, Sign (yourself, or ask others), Watermark, Forms (fill, or make fields) |
 | Security | Protect, Unlock, Redact |
 | Read and compare | Compare, AI Summarizer, Translate |
@@ -39,7 +39,7 @@ else is affected, and neither is the site when the Python libraries are missing.
 
 | Missing | What stops |
 |---|---|
-| LibreOffice | Word, PowerPoint and Excel to PDF |
+| LibreOffice | Word, PowerPoint and Excel to PDF, and the older DOC and PPT |
 | Ghostscript | PDF/A (Compress works, with less to work with) |
 | Tesseract | OCR, reading scans, and Nepali that copies wrongly |
 | Pango | everything that draws: page numbers, watermark, edit, sign, forms, HTML, compare, summary, translate |
@@ -67,7 +67,8 @@ else is affected, and neither is the site when the Python libraries are missing.
    it, its colleagues included.
 4. The upload is removed when the job ends, the results after an hour (or at
    once, with the button). The server clears them as it is used and by a timer;
-   `manage.py clean_pdf_jobs` does it from a schedule.
+   `manage.py clean_pdf_jobs` does it from a schedule. Under Docker the `jobs`
+   profile runs it twice an hour (`ENABLE_PDF_CLEANUP`, on).
 
 Nothing about a job is kept in the database. Saved workflows and signing
 requests are, and are in the school's export.
@@ -104,6 +105,10 @@ in `CORS_ALLOWED_ORIGINS`. Only the link's hash is kept. A signer sees the
 document as it was sent until everyone has signed. The last signature adds a
 page that records who signed, when (Nepal time), from where, and the
 SHA-256 of the document as it was sent.
+
+The links are keys, so nginx's log and gunicorn's keep the path without them
+(`docker/gunicorn.conf.py`). A server that runs gunicorn without that file logs
+them in full: keep its access log private.
 
 This is an electronic signature with a record, not a certificate-based digital
 signature: the file is not sealed cryptographically. A signed copy's own
