@@ -32,6 +32,11 @@ x-backend: &backend
     STATIC_ROOT: /data/static
     LOG_DIR: /data/logs
     DATABASE_BACKUP_DIR: /data/backup_jobs
+    PDF_TOOLS_DIR: /data/pdf_tools
+    PDF_TOOLS_WORKERS: ${PDF_TOOLS_WORKERS:-1}
+    PDF_TOOLS_MEMORY_MB: ${PDF_TOOLS_MEMORY_MB:-1500}
+    PDF_TOOLS_MAX_MB: ${PDF_TOOLS_MAX_MB:-24}
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     GUNICORN_WORKERS: ${GUNICORN_WORKERS:-3}
     GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-180}
     NUM_PROXIES: ${NUM_PROXIES:-1}
@@ -53,6 +58,7 @@ x-backend: &backend
     - static:/data/static
     - backend_logs:/data/logs
     - backup_jobs:/data/backup_jobs
+    - pdf_tools:/data/pdf_tools
     - ./docker/secrets:/run/secrets/schoolcore:ro
   logging: *logging
 
@@ -204,4 +210,5 @@ volumes:
   static:
   backend_logs:
   backup_jobs:
+  pdf_tools:
   scheduler_state:

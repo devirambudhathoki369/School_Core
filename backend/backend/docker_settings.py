@@ -11,6 +11,7 @@ CSRF_TRUSTED_ORIGINS = [
     if value.strip()
 ]
 DATABASE_BACKUP_DIR = os.environ.get("DATABASE_BACKUP_DIR", "/data/backup_jobs")
+PDF_TOOLS_DIR = os.environ.get("PDF_TOOLS_DIR", "/data/pdf_tools")
 ROOT_URLCONF = "backend.docker_urls"
 
 if os.environ.get("DOCKER_LOCAL_HTTP", "false").lower() == "true":

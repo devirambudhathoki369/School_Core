@@ -1,6 +1,8 @@
 # Never log OTP contacts, push keys, or signed document credentials.
 map $uri $security_log_uri {
     ~^/api/(v1/)?documents/ /api/documents/[redacted];
+    ~^/pdf-tools/(v1/)?public/ /pdf-tools/public/[redacted];
+    ~^/(sign|scan)/ /link/[redacted];
     default $uri;
 }
 log_format schoolcore '$remote_addr [$time_local] "$request_method $security_log_uri $server_protocol" $status $body_bytes_sent';
