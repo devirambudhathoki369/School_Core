@@ -22,6 +22,8 @@ every worker shares them. The caller's address is the one DRF finds with
 | OTP SMS | 1 a minute | student |
 | Public school profile | 120 an hour (`PUBLIC_PROFILE_RATE`) | address |
 | Contact search | 60 an hour (`CONTACT_SEARCH_RATE`) | address |
+| Starting a PDF tool, or sending a document to be signed | 30 a minute, and three files being worked on at a time | account |
+| A signer's or a phone's link (`/pdf-tools/public/`) | 120 a minute | address |
 
 ## Django admin (`/admin/login/`)
 
