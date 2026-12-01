@@ -63,8 +63,9 @@ class Pinned(http.client.HTTPConnection):
 class Web:
     """Fetches for one conversion, within its limits."""
 
-    def __init__(self, deadline=60):
+    def __init__(self, deadline=45):
         self.requests, self.total, self.until = 0, 0, time.monotonic() + deadline
+        self.refused, self.kept = 0, {}
 
     def get(self, url, accept="*/*"):
         for _ in range(6):
@@ -145,14 +146,58 @@ def to_pdf(ctx, sources, options):
         jobs.append((html.unescape(name) or urlsplit(final).hostname, data, final, headers.get_content_charset()))
     for n, (stem, data, base, charset) in enumerate(jobs):
         ctx.progress(n, len(jobs), "Laying out the page")
-        document = HTML(
-            string=decode(data, charset), base_url=base, url_fetcher=Fetcher(web),
-            media_type="print" if options.get("look") == "print" else "screen",
-        )
+        markup = decode(data, charset)
         target = out_path(ctx, stem, "pdf")
-        document.write_pdf(str(target), stylesheets=[sheet], presentational_hints=True)
+        look = "print" if options.get("look") == "print" else "screen"
+
+        def draw(styles, look):
+            document = HTML(string=markup, base_url=base, url_fetcher=Fetcher(web), media_type=look)
+            document.write_pdf(str(target), stylesheets=styles, presentational_hints=True)
+
+        draw([sheet], look)
+        # Columns and grids made for a screen are often not cut into sheets at all:
+        # what does not fit on the first few is lost without a word.
+        wanted = words_in(markup)
+        if wanted > 300 and words_on(target) < 0.6 * wanted:
+            before = words_on(target), target.read_bytes()
+            ctx.progress(n, len(jobs), "Laying out the page again")
+            draw([sheet, CSS(string=SIMPLE)], look)
+            if words_on(target) > before[0] * 1.15:
+                ctx.note("This page’s own layout does not fit on paper, so it was laid out plainly to keep all of it.")
+            else:
+                target.write_bytes(before[1])
+                ctx.note("Some of this page may be missing: its layout does not fit on paper. Try the other choice under Look.")
+        if web.refused:
+            ctx.note(f"{web.refused} picture{'s' if web.refused != 1 else ''} or other part{'s' if web.refused != 1 else ''} of the page could not be fetched in time and {'are' if web.refused != 1 else 'is'} left out.")
     if not sources:
         ctx.note("A page that draws itself with JavaScript may come out incomplete: scripts are not run.")
+
+
+SIMPLE = """
+html, body, body div, main, section, article, header, footer, aside, nav, form, figure, ul, ol, dl {
+    display: block !important; position: static !important; float: none !important; columns: auto !important;
+    width: auto !important; min-width: 0 !important; max-width: 100% !important; height: auto !important; min-height: 0 !important;
+    max-height: none !important; overflow: visible !important; transform: none !important;
+}
+[hidden], template, script, style, noscript { display: none !important; }
+img, svg, video, table { max-width: 100% !important; height: auto; }
+"""
+
+
+def words_in(markup):
+    """About how many words a page says."""
+    text = re.sub(r"(?is)<(script|style|noscript|template|svg|head)\b.*?</\1>", " ", markup)
+    return len(re.findall(r"\w{2,}", re.sub(r"<[^>]+>", " ", text)))
+
+
+def words_on(path):
+    import pypdfium2
+
+    document = pypdfium2.PdfDocument(str(path))
+    try:
+        return sum(len(re.findall(r"\w{2,}", page.get_textpage().get_text_range())) for page in document)
+    finally:
+        document.close()
 
 
 def decode(data, charset=None):
@@ -176,10 +221,19 @@ def Fetcher(web):
         def fetch(self, url, headers=None):
             if url[:5].lower() == "data:":
                 return super().fetch(url, headers)
-            final, status, answer, data = web.get(url)
-            if status >= 400:
-                raise ValueError(f"{status}")
-            kind = {"Content-Type": answer.get("Content-Type", "application/octet-stream")}
-            return URLFetcherResponse(final, data, kind)
+            # laying the page out again asks for the same things again
+            if url not in web.kept:
+                try:
+                    final, status, answer, data = web.get(url)
+                except Refused as error:
+                    if "asks for too much" in str(error):
+                        web.refused += 1
+                    web.kept[url] = None
+                    raise
+                web.kept[url] = None if status >= 400 else (final, data, answer.get("Content-Type", "application/octet-stream"))
+            if web.kept[url] is None:
+                raise ValueError("not there")
+            final, data, kind = web.kept[url]
+            return URLFetcherResponse(final, data, {"Content-Type": kind})
 
     return Checked()
