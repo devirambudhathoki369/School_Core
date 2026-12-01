@@ -126,6 +126,8 @@ INSTALLED_APPS = [
     # the school's own canteen: counter, card accounts and its own billing
     # (gated by the school's `canteen` grant in main.SchoolModule)
     "canteen",
+    # PDF tools: merge, convert, edit, sign... (gated by the school's `pdf_tools` grant)
+    "pdftools",
     "rfid",  # rfid/biometrics attendance
     "mobileapi",  # the mobile app's own API, /api/mobile/v1/ (mobile/SPEC.md)
     #
@@ -491,6 +493,20 @@ REST_FRAMEWORK = {
 # Per-client caps on the two endpoints that answer WITHOUT signing in.
 PUBLIC_PROFILE_RATE = os.environ.get("PUBLIC_PROFILE_RATE") or "120/hour"
 CONTACT_SEARCH_RATE = os.environ.get("CONTACT_SEARCH_RATE") or "60/hour"
+
+# --- PDF tools (pdftools/) ---------------------------------------------------
+# Where files are while they are worked on: never under MEDIA_ROOT, which the
+# web server serves. Empty: a folder under the system's temporary directory.
+PDF_TOOLS_DIR = os.environ.get("PDF_TOOLS_DIR", "")
+# How many files are worked on at once, for how long each, and in how much memory.
+PDF_TOOLS_WORKERS = int(os.environ.get("PDF_TOOLS_WORKERS", "1") or 1)
+PDF_TOOLS_SECONDS = int(os.environ.get("PDF_TOOLS_SECONDS", "240") or 240)
+PDF_TOOLS_MEMORY_MB = int(os.environ.get("PDF_TOOLS_MEMORY_MB", "1500") or 1500)
+# All the files of one job together. The proxy's body limit must be a little more.
+PDF_TOOLS_MAX_MB = int(os.environ.get("PDF_TOOLS_MAX_MB", "24") or 24)
+# AI Summarizer and Translate PDF send a document's text to Anthropic (Claude).
+# Without a key translation is off, and summaries are made on this server.
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 
 # --- Mobile app (mobile/SPEC.md) -------------------------------------------
 # Signs the app's 15-minute access tokens. Set it in production; without it a

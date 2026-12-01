@@ -42,6 +42,7 @@ MODULES = (
     ("hostel", "uses_hostel", "Hostel", False),
     ("extra_billing", "uses_extra_billing", "Extra billing", False),
     ("canteen", "uses_canteen", "Canteen", False),
+    ("pdf_tools", "uses_pdf_tools", "PDF tools", False),
 )
 
 MODULE_CODES = tuple(code for code, _, _, _ in MODULES)
@@ -77,6 +78,7 @@ MODULE_VIEWS = {
     "accounting": ("accounting.views.",),
     "library": ("library.views.",),
     "inventory": ("main.views.inventory.",),
+    "pdf_tools": ("pdftools.views.",),
 }
 
 # Inside a module's package, but needed by every school.

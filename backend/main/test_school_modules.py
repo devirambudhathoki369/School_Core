@@ -51,6 +51,7 @@ MODULE_ENDPOINTS = {
     "hostel": "/hostel/hostels",
     "extra_billing": "/extra-billing/parties",
     "canteen": "/canteen/items",
+    "pdf_tools": "/pdf-tools/workflows",
 }
 
 
@@ -84,7 +85,7 @@ class SchoolModuleGateTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.year = EconomicYear.objects.create(name="2083/84", start_date="2083-04-01", end_date="2084-03-31")
-        cls.full = make_school(cls.year, "full", hostel=True, extra_billing=True, canteen=True)
+        cls.full = make_school(cls.year, "full", hostel=True, extra_billing=True, canteen=True, pdf_tools=True)
         cls.bare = make_school(cls.year, "bare", **{code: False for code in MODULE_CODES})
 
     def setUp(self):
@@ -198,7 +199,7 @@ class SchoolFormTests(TestCase):
     def test_a_new_school_gets_only_the_facilities_chosen(self):
         chosen = {"uses_exams": True, "uses_payroll": False, "uses_accounting": False,
                   "uses_library": True, "uses_inventory": False, "uses_hostel": True,
-                  "uses_extra_billing": False, "uses_canteen": True}
+                  "uses_extra_billing": False, "uses_canteen": True, "uses_pdf_tools": False}
         response = self.new_school("newschool", **chosen)
         self.assertEqual(response.status_code, 200, response.data)
         school = SchoolAdmin.objects.get(account__username="newschool")
@@ -395,7 +396,7 @@ class SchoolModuleMigrationTests(TestCase):
         self.assertEqual({code: LABEL[code] for code in frozen}, frozen)
         # a module added since 0105 reaches the catalog by sync_module_catalog
         # on migrate, and no school has it until the superadmin gives it
-        self.assertEqual(set(LABEL) - set(frozen), {"canteen"})
+        self.assertEqual(set(LABEL) - set(frozen), {"canteen", "pdf_tools"})
 
 
 class SchoolModuleRegistryTests(SimpleTestCase):

@@ -139,6 +139,18 @@ urlpatterns = [
             )
         ),
     ),
+    path(
+        "pdf-tools/",
+        include(
+            (
+                [
+                    path("", include(("pdftools.urls.v1", "pdftools"), namespace="pdf tools")),
+                    path("v1/", include(("pdftools.urls.v1", "pdftools"), namespace="pdf tools v1")),
+                ],
+                "pdftools",
+            )
+        ),
+    ),
     # rfid
     path("iclock/", include("rfid.urls.device")),
     path("rfid/", include("rfid.urls.v1")),

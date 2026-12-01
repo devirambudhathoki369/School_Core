@@ -49,7 +49,7 @@ class AuthResponseSecurityMiddleware:
         if response.get("Content-Type", "").startswith("application/json"):
             response.setdefault("Content-Security-Policy", JSON_CSP)
         if request.path.startswith(("/auth/", "/api/", "/accounting/", "/library/",
-                                    "/hostel/", "/canteen/", "/extra-billing/", "/rfid/", "/iclock/")):
+                                    "/hostel/", "/canteen/", "/extra-billing/", "/pdf-tools/", "/rfid/", "/iclock/")):
             # A view that already said no-store keeps its own wording.
             if "no-store" not in response.get("Cache-Control", ""):
                 response["Cache-Control"] = "no-store, private"
