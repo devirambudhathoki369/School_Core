@@ -192,9 +192,12 @@ services:
       ENABLE_ABSENT_PUSH: ${ENABLE_ABSENT_PUSH:-false}
       ENABLE_COLLECTION_SMS: ${ENABLE_COLLECTION_SMS:-false}
       ENABLE_SMS_DELIVERY_SYNC: ${ENABLE_SMS_DELIVERY_SYNC:-false}
+      # removes files past their hour and sends nothing, so it is on
+      ENABLE_PDF_CLEANUP: ${ENABLE_PDF_CLEANUP:-true}
     volumes:
       - media:/data/media
       - private_media:/data/private_media
+      - pdf_tools:/data/pdf_tools
       - backend_logs:/data/logs
       - scheduler_state:/data/scheduler
       - ./docker/secrets:/run/secrets/schoolcore:ro

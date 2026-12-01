@@ -17,6 +17,11 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual([job[0] for job in jobs], ["ENABLE_BIRTHDAY_PUSH", "ENABLE_SMS_DELIVERY_SYNC"])
         self.assertEqual(list(due_jobs(datetime(2026, 11, 2, 8, 16, tzinfo=ZONE), enabled)), [])
 
+    def test_pdf_cleanup_twice_an_hour(self):
+        for minute, due in ((5, 1), (35, 1), (6, 0)):
+            jobs = list(due_jobs(datetime(2026, 11, 2, 3, minute, tzinfo=ZONE), {"ENABLE_PDF_CLEANUP": "true"}))
+            self.assertEqual(len(jobs), due)
+
     def test_restart_does_not_repeat_claim(self):
         with tempfile.TemporaryDirectory() as folder:
             path = folder + "/runs.sqlite3"

@@ -289,6 +289,7 @@ The optional scheduler uses **Asia/Kathmandu** time:
 | `ENABLE_ABSENT_PUSH` | 11:30 daily | `send_absent_notifications` |
 | `ENABLE_COLLECTION_SMS` | 18:00 daily | `backend/scripts/send_daily_collection.py` |
 | `ENABLE_SMS_DELIVERY_SYNC` | Every quarter hour | `sync_sms_delivery --apply` |
+| `ENABLE_PDF_CLEANUP` (on) | 5 and 35 past each hour | `clean_pdf_jobs` |
 
 Set only the flags you intend to enable to `true`, then:
 

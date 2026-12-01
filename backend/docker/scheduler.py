@@ -25,6 +25,8 @@ JOBS = (
     ("ENABLE_COLLECTION_SMS", 18, 0, ("backend/scripts/send_daily_collection.py",)),
     *(("ENABLE_SMS_DELIVERY_SYNC", None, minute, ("manage.py", "sync_sms_delivery", "--apply"))
       for minute in (0, 15, 30, 45)),
+    # sends nothing: the PDF tools' files past their hour
+    *(("ENABLE_PDF_CLEANUP", None, minute, ("manage.py", "clean_pdf_jobs")) for minute in (5, 35)),
 )
 
 
