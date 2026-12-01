@@ -82,8 +82,8 @@ def convert(ctx, office, source, options=None):
     made = folder / "out" / f"in.{target.split(':')[0]}"
     if not made.exists() or made.stat().st_size < 100:
         raise ToolError(
-            f"{source.name} could not be converted. If it has a password, remove it first; "
-            "otherwise check that it opens in its own program."
+            f"{source.name} could not be converted. If it has a password, remove it first. "
+            "If it opens in its own program, it may be too large for this server: try it in parts."
         )
     return made
 

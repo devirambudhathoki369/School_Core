@@ -58,6 +58,49 @@ class PageTests(EngineCase):
         organize.split(self.ctx, [self.source(a_pdf(5))], self.options("split", mode="ranges", pages="1-2; 5"))
         self.assertEqual([len(pikepdf.open(p).pages) for p in common.results(self.ctx)], [2, 1])
 
+    def shared(self, pages=6):
+        """A file whose pages all share one list of every picture, as LibreOffice writes them."""
+        import os
+
+        pdf = pikepdf.new()
+        pictures = pikepdf.Dictionary()
+        for n in range(pages):
+            stream = pikepdf.Stream(pdf, os.urandom(60 * 60 * 3 * 5))
+            stream.Type, stream.Subtype = pikepdf.Name.XObject, pikepdf.Name.Image
+            stream.Width, stream.Height, stream.BitsPerComponent, stream.ColorSpace = 60, 300, 8, pikepdf.Name.DeviceRGB
+            pictures[f"/Im{n}"] = pdf.make_indirect(stream)
+        resources = pdf.make_indirect(pikepdf.Dictionary(XObject=pictures))
+        for n in range(pages):
+            pdf.add_blank_page(page_size=(300, 300))
+            pdf.pages[-1].Resources = resources
+            pdf.pages[-1].Contents = pdf.make_stream(f"q 200 0 0 200 0 0 cm /Im{n} Do Q".encode())
+        buffer = io.BytesIO()
+        pdf.save(buffer)
+        return buffer.getvalue()
+
+    def test_a_page_taken_out_brings_only_its_own_pictures(self):
+        data = self.shared()
+        organize.split(self.ctx, [self.source(data)], self.options("split", mode="each"))
+        for path in common.results(self.ctx):
+            self.assertLess(path.stat().st_size, len(data) / 4, path.name)
+            self.assertGreater(path.stat().st_size, 50_000, path.name)  # and it does bring its own
+        second = Context(self.folder / "two")
+        organize.organize(second, [self.source(data)], {"pages": [{"file": 0, "page": 3}]})
+        self.assertLess(common.results(second)[0].stat().st_size, len(data) / 4)
+
+    def test_split_by_size_keeps_every_page_once(self):
+        data = self.shared(9)
+        with pikepdf.open(io.BytesIO(data)) as pdf:
+            for most in (60_000, 120_000, 130_000, 250_000, 10_000_000, 1):
+                groups = organize.by_size(Context(self.folder / str(most)), pdf, most)
+                self.assertEqual([i for g in groups for i in g], list(range(9)), most)
+            self.assertEqual(len(organize.by_size(self.ctx, pdf, 10_000_000)), 1)
+            self.assertEqual(len(organize.by_size(self.ctx, pdf, 1)), 9)
+
+    def test_one_job_cannot_fill_the_disk(self):
+        with mock.patch.object(common, "MOST_SPACE", 10), self.assertRaisesRegex(ToolError, "room"):
+            organize.split(self.ctx, [self.source(a_pdf(3))], self.options("split", mode="each"))
+
     def test_organize(self):
         plan = [{"file": 0, "page": 2}, {"blank": True}, {"file": 0, "page": 0, "rotate": 90}]
         organize.organize(self.ctx, [self.source(a_pdf(3))], {"pages": plan})
@@ -223,6 +266,17 @@ class ConvertTests(EngineCase):
         self.assertGreater(nepali.wrong("विा र्षिक प्र तिविेदन"), 0)
         self.assertTrue(nepali.concerns("ljBfno", ("ABCDEF+Preeti",)))
 
+    def test_a_photo_is_not_kept_at_ten_times_its_size(self):
+        from PIL import Image
+
+        from ..engine import layout
+
+        photo = Image.effect_noise((900, 700), 60).convert("RGB")
+        data, ext = layout.small_picture(photo)
+        self.assertEqual(ext, "jpg")
+        self.assertEqual(Image.open(io.BytesIO(data)).size, (900, 700))
+        self.assertEqual(layout.small_picture(Image.new("RGB", (900, 700), "#1F44C2"))[1], "png")
+
     def test_a_link_in_markdown_cannot_break_out(self):
         from ..engine import layout
 
@@ -330,6 +384,13 @@ class Trap:
 
 @skipUnless(DRAWS, "WeasyPrint's libraries are not installed")
 class HtmlFileTests(EngineCase):
+    def test_a_layout_that_does_not_break_into_sheets_keeps_its_words(self):
+        rows = "".join(f"<p>paragraph number {n} with several more words to read here</p>" for n in range(400))
+        page = f"<style>.g{{display:grid;grid-template-rows:200px;height:400px;overflow:hidden}}</style><div class=g><div>{rows}</div></div>"
+        web.to_pdf(self.ctx, [self.source(page.encode(), "page.html")], self.options("html_to_pdf"))
+        self.assertGreater(len(pikepdf.open(self.made()[0]).pages), 5)
+        self.assertIn("number 399", "".join(self.text(self.made()[0], n) for n in range(len(pikepdf.open(self.made()[0]).pages))).replace("\r\n", " "))
+
     def test_an_html_file_reaches_nothing_on_this_machine(self):
         secret = self.folder / "secret.txt"
         secret.write_text("TOPSECRET")
@@ -364,6 +425,121 @@ class OfficeTests(EngineCase):
         book.save(buffer)
         office.to_pdf(self.ctx, [self.source(buffer.getvalue(), "marks.xlsx")], self.options("excel_to_pdf", fit_width=True))
         self.assertEqual(len(self.made()), 2)
+
+    def test_a_page_of_a_pdf_takes_one_page_in_word(self):
+        pdf = pikepdf.new()
+        font = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica, Encoding=pikepdf.Name.WinAnsiEncoding))
+        for n in range(5):
+            pdf.add_blank_page(page_size=(595, 842))
+            pdf.pages[-1].Resources = pikepdf.Dictionary(Font=pikepdf.Dictionary(F1=font))
+            # full pages of lines close together, after a cover that starts far down
+            lines = [f"BT /F1 11 Tf 60 {300 if n == 0 else 800 - 13 * k} Td (Page {n} line {k} of the book, with enough words to reach well across the sheet) Tj ET" for k in range(1 if n == 0 else 58)]
+            pdf.pages[-1].Contents = pdf.make_stream("\n".join(lines).encode())
+        buffer = io.BytesIO()
+        pdf.save(buffer)
+        convert.to_word(self.ctx, [self.source(buffer.getvalue(), "book.pdf")], self.options("pdf_to_word"))
+        (word,) = common.results(self.ctx)
+        back = Context(self.folder / "back")
+        office.to_pdf(back, [Source(word, word.name)], {})
+        (again,) = common.results(back)
+        self.assertEqual(len(pikepdf.open(again).pages), 5)
+        self.assertIn("Page 3 line 57", self.text(again, 3))
+
+    def book(self):
+        """Six pages, the first a cover, the rest with a footer in two pieces: words and a page number."""
+        pdf = pikepdf.new()
+        font = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica, Encoding=pikepdf.Name.WinAnsiEncoding))
+        for n in range(6):
+            pdf.add_blank_page(page_size=(595, 842))
+            pdf.pages[-1].Resources = pikepdf.Dictionary(Font=pikepdf.Dictionary(F1=font))
+            parts = [f"BT /F1 11 Tf 60 700 Td (Chapter {n} begins here and goes on) Tj ET"]
+            if n:
+                parts += ["BT /F1 9 Tf 60 30 Td (School Manual) Tj ET", f"BT /F1 9 Tf 500 30 Td (Page {n}) Tj ET"]
+            pdf.pages[-1].Contents = pdf.make_stream("\n".join(parts).encode())
+        buffer = io.BytesIO()
+        pdf.save(buffer)
+        return self.source(buffer.getvalue(), "book.pdf")
+
+    def test_a_footer_in_two_pieces_becomes_words_own(self):
+        import docx
+
+        convert.to_word(self.ctx, [self.book()], self.options("pdf_to_word"))
+        (word,) = common.results(self.ctx)
+        document = docx.Document(str(word))
+        body = "\n".join(p.text for p in document.paragraphs)
+        self.assertNotIn("School Manual", body)
+        self.assertIn("Chapter 5", body)
+        footer = document.sections[0].footer
+        self.assertIn("School Manual", footer.paragraphs[0].text)
+        self.assertIn("PAGE", footer._element.xml)
+        self.assertTrue(document.sections[0].different_first_page_header_footer)
+        back = Context(self.folder / "back")
+        office.to_pdf(back, [Source(word, word.name)], {})
+        (again,) = common.results(back)
+        self.assertEqual(len(pikepdf.open(again).pages), 6)
+        for n in range(6):
+            text = self.text(again, n)
+            self.assertEqual("School Manual" in text, n > 0, n)
+            self.assertEqual(f"Page {n}" in text, n > 0, n)
+
+    def test_every_word_reaches_word_when_a_footer_is_taken_out(self):
+        import docx
+
+        pdf = pikepdf.new()
+        fonts = {}
+        for key, name in (("F1", "Helvetica"), ("F2", "Helvetica-Bold")):
+            fonts[key] = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name("/" + name), Encoding=pikepdf.Name.WinAnsiEncoding))
+        said = []
+        for n in range(4):
+            pdf.add_blank_page(page_size=(595, 842))
+            pdf.pages[-1].Resources = pikepdf.Dictionary(Font=pikepdf.Dictionary(**fonts))
+            parts = ["BT /F1 9 Tf 60 30 Td (School Manual) Tj ET", f"BT /F1 9 Tf 500 30 Td (Page {n + 1}) Tj ET"]
+            for k in range(8):
+                # a marker, a bold word and the rest: three pieces of text
+                words = [f"first{n}{k}", f"bold{n}{k}", f"last{n}{k}"]
+                said += words
+                y = 780 - 40 * k
+                mark = "\\225" if k % 2 else f"{k + 1}."
+                parts.append(f"BT /F1 11 Tf 60 {y} Td ({mark} ) Tj /F1 11 Tf ({words[0]} ) Tj /F2 11 Tf ({words[1]} ) Tj /F1 11 Tf ({words[2]}) Tj ET")
+            pdf.pages[-1].Contents = pdf.make_stream("\n".join(parts).encode())
+        buffer = io.BytesIO()
+        pdf.save(buffer)
+        source = self.source(buffer.getvalue(), "list.pdf")
+        for drop in (False, True):
+            ctx = Context(self.folder / f"drop-{drop}")
+            convert.to_word(ctx, [source], self.options("pdf_to_word", drop_running=drop))
+            body = " ".join(p.text for p in docx.Document(str(common.results(ctx)[0])).paragraphs)
+            self.assertEqual([w for w in said if body.count(w) != 1], [], drop)
+            self.assertNotIn("School Manual", body)
+        convert.to_markdown(self.ctx, [source], self.options("pdf_to_markdown"))
+        text = common.results(self.ctx)[0].read_text()
+        self.assertEqual([w for w in said if text.count(w) != 1], [])
+
+    def test_what_changes_from_sheet_to_sheet_is_never_left_out(self):
+        """Report cards: the same form on every sheet, about a different pupil."""
+        pdf = pikepdf.new()
+        font = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica, Encoding=pikepdf.Name.WinAnsiEncoding))
+        for n in range(6):
+            pdf.add_blank_page(page_size=(595, 842))
+            pdf.pages[-1].Resources = pikepdf.Dictionary(Font=pikepdf.Dictionary(F1=font))
+            lines = [(800, "Himal School"), (780, f"Roll No {n + 1}"), (500, f"Marks {60 + n}"), (50, f"Due Rs {500 + n}"), (30, f"Page {n + 1} of 6")]
+            pdf.pages[-1].Contents = pdf.make_stream("\n".join(f"BT /F1 11 Tf 60 {y} Td ({t}) Tj ET" for y, t in lines).encode())
+        buffer = io.BytesIO()
+        pdf.save(buffer)
+        source = self.source(buffer.getvalue(), "cards.pdf")
+        convert.to_markdown(self.ctx, [source], self.options("pdf_to_markdown"))
+        text = common.results(self.ctx)[0].read_text()
+        for n in range(6):
+            for said in (f"Roll No {n + 1}", f"Marks {60 + n}", f"Due Rs {500 + n}"):
+                self.assertIn(said, text)
+        self.assertNotIn("Himal School", text)
+        self.assertNotIn("of 6", text)
+
+    def test_leaving_out_a_footer_in_two_pieces(self):
+        convert.to_markdown(self.ctx, [self.book()], self.options("pdf_to_markdown"))
+        text = common.results(self.ctx)[0].read_text()
+        self.assertNotIn("School Manual", text)
+        self.assertIn("Chapter 5", text)
 
     def test_the_older_formats(self):
         for tool, build, ext in (("pdf_to_word", convert.to_word, "doc"), ("pdf_to_powerpoint", convert.to_powerpoint, "ppt")):

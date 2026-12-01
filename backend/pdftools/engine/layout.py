@@ -8,7 +8,7 @@ a fix to how a page is understood reaches all of them.
 
 import re
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import pdfplumber
 import pypdfium2
@@ -43,6 +43,8 @@ class Line:
     top: float
     bottom: float
     fonts: tuple = ()
+    zone: str = ""  # "top" or "foot" of the page, or neither
+    kept: tuple = ()  # its runs as first read: reading a list item takes its marker off
 
     @property
     def text(self):
@@ -184,7 +186,11 @@ def read_page(ctx, path, page, index, renderer=None):
     for n, c in enumerate(chars):
         c["_n"] = n
     lines = make_lines(chars, links_of(page))
+    for line in lines:
+        line.zone = "top" if line.top < 0.09 * height else "foot" if line.bottom > 0.91 * height else ""
     fix_nepali(ctx, path, page, index, renderer, lines, tables)
+    for line in lines:
+        line.kept = tuple(replace(r) for r in line.runs)
     blocks = list(tables)
     if renderer is not None:
         blocks += find_pictures(page, index, renderer, width, height)
@@ -401,8 +407,6 @@ def clean_cell(value):
 
 
 def find_pictures(page, index, renderer, width, height):
-    import io
-
     out = []
     for image in page.images[:60]:
         x0, top = max(0.0, float(image["x0"])), max(0.0, float(image["top"]))
@@ -420,12 +424,26 @@ def find_pictures(page, index, renderer, width, height):
                 scale=max(1.0, scale),
                 crop=(x0 * sw / width, (height - bottom) * sh / height, (width - x1) * sw / width, top * sh / height),
             ).to_pil()
-            buffer = io.BytesIO()
-            bitmap.convert("RGB").save(buffer, "PNG", optimize=True)
-            out.append(Picture((x0, top, x1, bottom), buffer.getvalue()))
+            data, ext = small_picture(bitmap.convert("RGB"))
+            out.append(Picture((x0, top, x1, bottom), data, ext))
         except Exception:
             continue
     return out
+
+
+def small_picture(image):
+    """(data, "png" or "jpg"): a drawing or a screenshot stays exact, a photo is not kept at ten times its size."""
+    import io
+
+    exact = io.BytesIO()
+    image.save(exact, "PNG", optimize=True)
+    if len(exact.getvalue()) < 120_000:
+        return exact.getvalue(), "png"
+    close = io.BytesIO()
+    image.save(close, "JPEG", quality=85, optimize=True)
+    if len(close.getvalue()) < 0.7 * len(exact.getvalue()):
+        return close.getvalue(), "jpg"
+    return exact.getvalue(), "png"
 
 
 # --- reading order and paragraphs --------------------------------------------
@@ -571,8 +589,10 @@ def merge_same_row(lines):
         previous = out[-1] if out else None
         if previous and abs((previous.top + previous.bottom) / 2 - (line.top + line.bottom) / 2) < 0.4 * previous.size:
             first, second = (previous, line) if previous.x0 <= line.x0 else (line, previous)
-            first.runs[-1].text = first.runs[-1].text.rstrip() + "\t"
-            out[-1] = Line(first.runs + second.runs, first.x0, max(previous.x1, line.x1), min(previous.top, line.top), max(previous.bottom, line.bottom))
+            # copies: the pieces themselves are still read apart elsewhere
+            runs = [replace(r) for r in first.runs + second.runs]
+            runs[len(first.runs) - 1].text = runs[len(first.runs) - 1].text.rstrip() + "\t"
+            out[-1] = Line(runs, first.x0, max(previous.x1, line.x1), min(previous.top, line.top), max(previous.bottom, line.bottom))
         else:
             out.append(line)
     return out
@@ -664,17 +684,57 @@ def mark_headings(pages):
                 para.kind, para.level = "heading", min(len(bigger) + 1, 4)
 
 
+# A line with a number is a header or footer only when it is a page's label: a
+# report card that begins "Roll No 12" on one sheet and "Roll No 13" on the next
+# is saying something different on each.
+PAGE_LABEL = re.compile(r"\b(?:page|pg|p)\b|पृष्ठ|पेज", re.I)
+NUMBER_IN = re.compile(r"[\d०-९]+")
+
+
 def running_lines(pages):
-    """Headers and footers: the same text (page numbers aside) at the same height on most pages."""
+    """Headers and footers: the same line, or the page's number, at the top or the foot of most pages."""
     if len(pages) < 3:
         return set()
-    seen = Counter()
-    for page in pages:
+    seen = {}
+    for n, page in enumerate(pages):
         for line in page.lines:
-            if line.top < 0.09 * page.height or line.bottom > 0.91 * page.height:
-                seen[key_of(line)] += 1
-    return {k for k, n in seen.items() if n >= max(3, 0.6 * len(pages))}
+            if line.zone:
+                seen.setdefault(key_of(line), {}).setdefault(n, line)
+    need = max(3, 0.6 * len(pages))
+    return {k for k, found in seen.items() if len(found) >= need and ("#" not in k[0] or counts_pages(found))}
+
+
+def counts_pages(found):
+    """One of a line's numbers goes up with the pages, and any other ("of 12") never changes."""
+    rows = [(n, [int(x) for x in NUMBER_IN.findall(line.text)]) for n, line in found.items()]
+    if len({len(numbers) for _, numbers in rows}) != 1:
+        return False
+    moving = [len({numbers[k] - n for n, numbers in rows}) == 1 for k in range(len(rows[0][1]))]
+    still = [len({numbers[k] for _, numbers in rows}) == 1 for k in range(len(rows[0][1]))]
+    return sum(moving) == 1 and all(m or s for m, s in zip(moving, still))
 
 
 def key_of(line):
-    return re.sub(r"[\d०-९]+", "#", line.text).strip(), round(line.top / 6)
+    text = line.text.strip()
+    letters = re.sub(r"[\W\d_०-९]+", "", text)
+    if len(text) < 80 and (not letters or PAGE_LABEL.search(text)):
+        text = NUMBER_IN.sub("#", text)
+    return text, line.zone
+
+
+def without_lines(pages, keys):
+    """The same pages read without those lines. A row's pieces are taken out before they are joined."""
+    if not keys:
+        return pages
+    out = []
+    for page in pages:
+        kept = [line for line in page.lines if key_of(line) not in keys]
+        blocks = [b for b in page.blocks if not isinstance(b, Para)]
+        out.append(replace(page, lines=kept, blocks=order([fresh(line) for line in kept], blocks, page.width, page.height)))
+    mark_headings(out)
+    return out
+
+
+def fresh(line):
+    """A copy with everything it had when it was read."""
+    return replace(line, runs=[replace(r) for r in (line.kept or line.runs)])

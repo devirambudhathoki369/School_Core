@@ -49,9 +49,15 @@ def to_word(ctx, sources, options):
 
 
 def build_word(ctx, pages, options):
+    """
+    A Word file whose pages hold what the PDF's pages hold. Every line is given
+    the height it had, and every gap the room it had, so that a page's text takes
+    one page: Word's own spacing is looser and would push the end of each page
+    onto another.
+    """
     from docx import Document
-    from docx.enum.section import WD_ORIENT
-    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+    from docx.enum.section import WD_ORIENT, WD_SECTION
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.shared import Pt
 
     document = Document()
@@ -61,91 +67,268 @@ def build_word(ctx, pages, options):
     aligned = {
         "center": WD_ALIGN_PARAGRAPH.CENTER, "right": WD_ALIGN_PARAGRAPH.RIGHT, "justify": WD_ALIGN_PARAGRAPH.JUSTIFY,
     }
-    repeated = layout.running_lines(pages) if options.get("drop_running") else set()
+    repeated = layout.running_lines(pages)
+    if not options.get("drop_running"):
+        repeated = running_parts(pages, repeated)
+    pages = layout.without_lines(pages, set(repeated))
     for n, page in enumerate(pages):
         ctx.progress(n, len(pages), f"Writing page {n + 1} of {len(pages)}")
-        section = document.sections[0] if n == 0 else document.sections[-1]
-        if n and size_of(page) != size_of(pages[n - 1]):
-            from docx.enum.section import WD_SECTION
-
-            section = document.add_section(WD_SECTION.NEW_PAGE)
-        elif n:
-            document.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
-        if n == 0 or size_of(page) != size_of(pages[n - 1]):
+        new_size = n == 0 or size_of(page) != size_of(pages[n - 1])
+        section = document.sections[-1]
+        if new_size:
+            if n:
+                section = document.add_section(WD_SECTION.NEW_PAGE)
             section.page_width, section.page_height = Pt(page.width), Pt(page.height)
             section.orientation = WD_ORIENT.LANDSCAPE if page.width > page.height else WD_ORIENT.PORTRAIT
-            left, top, right, bottom = margins(page)
+            # the pages that will share these margins: none of them may lose room to the cover's
+            same = [p for p in pages[n:] if size_of(p) == size_of(page)]
+            left, top, right, bottom = margins(same, repeated if isinstance(repeated, dict) else {})
             section.left_margin, section.right_margin = Pt(left), Pt(right)
             section.top_margin, section.bottom_margin = Pt(top), Pt(bottom)
-        room = page.width - section.left_margin.pt - section.right_margin.pt
-        last = None
-        for block in page.blocks:
+            section.header_distance = section.footer_distance = Pt(0)
+            if isinstance(repeated, dict) and n == 0:
+                write_running(section, repeated, pages, aligned)
+        left, top = section.left_margin.pt, section.top_margin.pt
+        room = page.width - left - section.right_margin.pt
+        blocks = page.blocks
+        breaks = n > 0 and not new_size
+        if breaks and (not blocks or not isinstance(blocks[0], layout.Para)):
+            tiny(document).paragraph_format.page_break_before = True
+            breaks = False
+        blocks = [b for b in blocks if not isinstance(b, layout.Picture) or b.data]
+        for block, gap in fitted(blocks, top, page.height - top - section.bottom_margin.pt):
+            box = layout.box_of(block)
             if isinstance(block, layout.Para):
-                if repeated and all(layout.key_of(l) in repeated for l in block.lines):
-                    continue
-                add_paragraph(document, block, last, section.left_margin.pt, aligned)
+                paragraph = add_paragraph(document, block, gap, left, aligned, box)
             elif isinstance(block, layout.Table):
+                if gap > 2:
+                    tiny(document, gap)
                 add_table(document, block, room)
-            elif block.data:
-                width = min(block.box[2] - block.box[0], room)
+                tiny(document)
+                continue
+            else:
+                wide = min(box[2] - box[0], room)
                 paragraph = document.add_paragraph()
-                paragraph.add_run().add_picture(io.BytesIO(block.data), width=Pt(width))
-                middle = (block.box[0] + block.box[2]) / 2
-                if abs(middle - page.width / 2) < 0.08 * page.width and width < 0.8 * room:
+                paragraph.paragraph_format.space_before = Pt(min(gap, 600))
+                paragraph.paragraph_format.line_spacing = 1.0
+                paragraph.add_run().add_picture(io.BytesIO(block.data), width=Pt(wide))
+                middle = (box[0] + box[2]) / 2
+                if abs(middle - page.width / 2) < 0.08 * page.width and wide < 0.8 * room:
                     paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                elif block.box[0] > page.width * 0.55:
+                elif box[0] > page.width * 0.55:
                     paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-            last = block
+            if breaks:
+                paragraph.paragraph_format.page_break_before = True
+                breaks = False
     return document
+
+
+def tiny(document, gap=0.0):
+    """An empty line one point high: to break a page at, or to keep tables apart."""
+    from docx.enum.text import WD_LINE_SPACING
+    from docx.shared import Pt
+
+    paragraph = document.add_paragraph()
+    paragraph.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+    paragraph.paragraph_format.line_spacing = Pt(1)
+    paragraph.paragraph_format.space_before = Pt(min(max(0, gap - 1), 600))
+    paragraph.add_run().font.size = Pt(1)
+    return paragraph
 
 
 def size_of(page):
     return round(page.width), round(page.height)
 
 
-def margins(page):
-    boxes = [layout.box_of(b) for b in page.blocks]
+def height_of(block):
+    """How much of a page a block takes up in Word."""
+    box = layout.box_of(block)
+    if isinstance(block, layout.Para):
+        return pitch_of(block) * len(block.lines)
+    # a line holding a picture, and a table's own edges, are a little taller
+    return box[3] - box[1] + 3
+
+
+def fitted(blocks, top, room):
+    """
+    [(block, the gap above it)], the gaps made smaller where a page would not
+    hold it all: two columns read one after the other take more height than they
+    did side by side.
+    """
+    out, reached = [], top
+    for block in blocks:
+        box = layout.box_of(block)
+        out.append([block, min(max(0.0, box[1] - reached), 600)])
+        # below a paragraph's last line is the rest of that line's own height
+        reached = box[1] + height_of(block)
+    tall, gaps = sum(height_of(b) for b, _ in out), sum(g for _, g in out)
+    spare = room * 0.97 - tall
+    if gaps > spare:
+        scale = max(0.0, spare / gaps) if gaps else 0
+        for item in out:
+            item[1] *= scale
+    return out
+
+
+def running_parts(pages, repeated):
+    """
+    {key: {"top", "text", "line", "start"}} for the lines that repeat and can be
+    Word's own header or footer: the same words on each page, with no number or
+    one that goes up by one a page. The rest stay where they are.
+    """
+    out = {}
+    for key in repeated:
+        found = [(n, line) for n, page in enumerate(pages) for line in page.lines if layout.key_of(line) == key]
+        numbers = [re.findall(r"\d+", line.text) for _, line in found]
+        start = None
+        if any(numbers):
+            if any(len(x) != 1 for x in numbers):
+                continue
+            starts = {int(x[0]) - n for x, (n, _) in zip(numbers, found)}
+            if len(starts) != 1 or min(starts) < 0:
+                continue
+            start = starts.pop()
+        first, line = found[0]
+        out[key] = {"top": line.top < 0.5 * pages[first].height, "line": line, "start": start, "first": first, "page": pages[first]}
+    if len({v["start"] for v in out.values() if v["start"] is not None}) > 1:
+        return {}
+    return out
+
+
+def write_running(section, parts, pages, aligned):
+    from docx.enum.text import WD_TAB_ALIGNMENT
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Pt
+
+    # a cover that has none of them keeps none of them
+    if parts and all(p["first"] > 0 for p in parts.values()):
+        section.different_first_page_header_footer = True
+    starts = [p["start"] for p in parts.values() if p["start"] is not None]
+    if starts and starts[0] != 1:
+        number = OxmlElement("w:pgNumType")
+        number.set(qn("w:start"), str(starts[0]))
+        section._sectPr.append(number)
+    for is_top, place in ((True, section.header), (False, section.footer)):
+        mine = sorted((p for p in parts.values() if p["top"] == is_top), key=lambda p: p["line"].top)
+        if not mine:
+            continue
+        page = mine[0]["page"]
+        if is_top:
+            section.header_distance = Pt(max(0, min(p["line"].top for p in mine)))
+        else:
+            section.footer_distance = Pt(max(0, page.height - max(p["line"].bottom for p in mine) - 2))
+        rows = []
+        for part in mine:
+            if rows and abs(rows[-1][0]["line"].top - part["line"].top) < 4:
+                rows[-1].append(part)
+            else:
+                rows.append([part])
+        for n, row in enumerate(rows):
+            paragraph = place.paragraphs[0] if n == 0 else place.add_paragraph()
+            paragraph.paragraph_format.space_before = paragraph.paragraph_format.space_after = Pt(0)
+            row.sort(key=lambda p: p["line"].x0)
+            line = row[0]["line"]
+            middle = (line.x0 + line.x1) / 2
+            if len(row) > 1:
+                # the footer style's own tab stops are for other margins than these
+                for part in row[1:]:
+                    end = part["line"]
+                    paragraph.paragraph_format.tab_stops.add_tab_stop(Pt(end.x1 - section.left_margin.pt), WD_TAB_ALIGNMENT.RIGHT)
+            elif abs(middle - page.width / 2) < 0.04 * page.width:
+                paragraph.alignment = aligned["center"]
+            elif line.x0 > 0.55 * page.width:
+                paragraph.alignment = aligned["right"]
+            for k, part in enumerate(row):
+                if k:
+                    paragraph.add_run("\t")
+                for run in part["line"].runs:
+                    pieces = re.split(r"(\d+)", run.text) if part["start"] is not None else [run.text]
+                    for piece in pieces:
+                        copy = layout.Run(piece, run.size, run.bold, run.italic, run.color, run.font)
+                        if part["start"] is not None and piece.isdigit():
+                            add_field(paragraph, copy)
+                        else:
+                            add_run(paragraph, copy)
+
+
+def add_field(paragraph, run):
+    """The number of the page, as Word keeps it."""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    before = len(paragraph.runs)
+    add_run(paragraph, run)
+    made = paragraph.runs[before]
+    made.text = ""
+    for kind in ("begin", None, "end"):
+        if kind is None:
+            code = OxmlElement("w:instrText")
+            code.set(qn("xml:space"), "preserve")
+            code.text = "PAGE"
+        else:
+            code = OxmlElement("w:fldChar")
+            code.set(qn("w:fldCharType"), kind)
+        made._element.append(code)
+
+
+def margins(pages, repeated):
+    """The margins that leave every one of these pages the room it uses, headers and footers apart."""
+    boxes = [(layout.box_of(b), p) for p in pages for b in p.blocks]
     if not boxes:
         return 72, 72, 72, 72
-    left = max(18, min(b[0] for b in boxes))
-    right = max(18, page.width - max(b[2] for b in boxes))
-    top = max(18, min(b[1] for b in boxes))
-    # room to spare at the foot: Word's lines are a little taller than the page's were
-    bottom = max(18, min(54, page.height - max(b[3] for b in boxes)))
-    return min(left, 108), min(top, 108), min(right, 108), bottom
+    left = min(b[0] for b, _ in boxes)
+    right = min(p.width - b[2] for b, p in boxes)
+    top = min(b[1] for b, _ in boxes)
+    bottom = min(p.height - b[3] for b, p in boxes)
+    foot = bottom * 0.5
+    # Word's own footer pushes the text up when it reaches into it
+    lines = [p["page"].height - p["line"].top for p in repeated.values() if not p["top"]]
+    foot = max(foot, min(max(lines, default=0), bottom))
+    return max(18, min(left, 108)), max(12, min(top, 108)), max(18, min(right, 108)), max(8, min(foot, 90))
 
 
-def add_paragraph(document, para, last, left, aligned):
+def pitch_of(para):
+    """How far each line of a paragraph is below the one before it."""
+    steps = [b.top - a.top for a, b in zip(para.lines, para.lines[1:]) if b.top > a.top]
+    high = max(l.bottom - l.top for l in para.lines)
+    return max(high, sorted(steps)[len(steps) // 2]) if steps else high * 1.18
+
+
+def add_paragraph(document, para, gap, left, aligned, box):
+    from docx.enum.text import WD_LINE_SPACING, WD_TAB_ALIGNMENT
     from docx.shared import Pt
 
     if para.kind == "heading":
         paragraph = document.add_paragraph(style=f"Heading {para.level}")
-        paragraph.paragraph_format.space_before = paragraph.paragraph_format.space_after = Pt(0)
+        paragraph.paragraph_format.keep_with_next = False
     elif para.kind == "bullet":
         paragraph = document.add_paragraph(style="List Bullet")
     else:
         paragraph = document.add_paragraph()
-    if last is not None:
-        gap = para.box[1] - layout.box_of(last)[3]
-        paragraph.paragraph_format.space_before = Pt(max(0, min(gap, 40)))
+    form = paragraph.paragraph_format
+    pitch = pitch_of(para)
+    form.space_before, form.space_after = Pt(min(round(gap, 1), 600)), Pt(0)
+    form.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+    form.line_spacing = Pt(round(pitch, 2))
+    form.widow_control = False
     if para.align in aligned:
         paragraph.alignment = aligned[para.align]
-    elif para.kind in ("text", "number") and para.box[0] - left > 8:
-        paragraph.paragraph_format.left_indent = Pt(min(para.box[0] - left, 280))
+    elif para.kind in ("text", "number") and box[0] - left > 8:
+        form.left_indent = Pt(min(box[0] - left, 280))
     if para.kind == "number":
         add_run(paragraph, layout.Run(f"{para.marker}\t", para.size, para.bold))
-        paragraph.paragraph_format.first_line_indent = Pt(-18)
-        paragraph.paragraph_format.left_indent = Pt(max(18, para.box[0] - left + 18))
-        paragraph.paragraph_format.tab_stops.add_tab_stop(paragraph.paragraph_format.left_indent)
+        form.first_line_indent = Pt(-18)
+        form.left_indent = Pt(max(18, box[0] - left + 18))
+        form.tab_stops.add_tab_stop(form.left_indent)
     for run in para.runs:
         add_run(paragraph, run)
     tabs = [l for l in para.lines if "\t" in l.text]
     if tabs:
-        from docx.enum.text import WD_TAB_ALIGNMENT
-
         right = max(l.x1 for l in para.lines) - left
         if sum(l.text.count("\t") for l in tabs) == len(tabs):
-            paragraph.paragraph_format.tab_stops.add_tab_stop(Pt(max(36, right)), WD_TAB_ALIGNMENT.RIGHT)
+            form.tab_stops.add_tab_stop(Pt(max(36, right)), WD_TAB_ALIGNMENT.RIGHT)
+    return paragraph
 
 
 def xml_text(text):
@@ -206,6 +389,8 @@ def add_table(document, table, room):
             cell.width = Pt(table.widths[i] * scale if table.widths else room / columns)
             for n, part in enumerate((values[i] if i < len(values) else "").split("\n")):
                 paragraph = cell.paragraphs[0] if n == 0 else cell.add_paragraph()
+                paragraph.paragraph_format.line_spacing = 1.0
+                paragraph.paragraph_format.space_after = Pt(0)
                 if look:
                     add_run(paragraph, layout.Run(part, look["size"], look["bold"], False, look["color"]))
                     if look["align"] == "right":
@@ -497,13 +682,11 @@ def to_markdown(ctx, sources, options):
 
 
 def markdown(pages, with_pictures=False, drop=True):
-    repeated = layout.running_lines(pages) if drop else set()
+    pages = layout.without_lines(pages, layout.running_lines(pages)) if drop else pages
     parts, pictures = [], []
     for page in pages:
         for block in page.blocks:
             if isinstance(block, layout.Para):
-                if repeated and all(layout.key_of(l) in repeated for l in block.lines):
-                    continue
                 line = inline(block)
                 if not line.strip():
                     continue
@@ -519,7 +702,7 @@ def markdown(pages, with_pictures=False, drop=True):
             elif isinstance(block, layout.Table):
                 parts.append(md_table(block))
             elif with_pictures and block.data:
-                name = f"page-{page.number + 1}-{len(pictures) + 1}.png"
+                name = f"page-{page.number + 1}-{len(pictures) + 1}.{block.ext}"
                 pictures.append((name, block.data))
                 parts.append(f"![](pictures/{name})")
     text = ""
