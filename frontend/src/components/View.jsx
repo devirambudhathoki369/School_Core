@@ -15,6 +15,7 @@ import Users from "@/configs/Users";
 import OurLogo from "@/components/OurLogo";
 import { formatImagePath } from "@/methods/formatMediaPath";
 import BusTrackingHeaderLink from "./views/bus_tracking/HeaderLink";
+import PdfToolsHeaderLink from "./pdf_tools/HeaderLink";
 import { useColorMode } from "@/configs/colorMode";
 import { labelTrail } from "@/methods/menuTree";
 import { describePage } from "@/configs/pageDescriptions";
@@ -166,6 +167,7 @@ function View({ type, children, selectedMenu }) {
                                     </p>
                                 </div>
                                 {/* the same order as the wide bar: years, then shortcuts */}
+                                <PdfToolsHeaderLink />
                                 <BusTrackingHeaderLink />
                                 <ModeButton mode={mode} toggle={toggleMode} />
                                 <Tooltip content={fiscalYearSet ? "Fiscal years" : "Fiscal years — one is not set"} className="text-xs">
@@ -255,6 +257,7 @@ function View({ type, children, selectedMenu }) {
                                         <NpDatetimeView />
                                         <span className="app-topbar-rule" aria-hidden="true"></span>
                                         <div className="flex items-center gap-x-1.5">
+                                            <PdfToolsHeaderLink />
                                             <BusTrackingHeaderLink />
                                             {/* The years, named: the button used to be a bare
                                                 calendar that said nothing about which year the

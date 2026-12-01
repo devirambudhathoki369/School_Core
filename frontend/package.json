@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-pdfjs.js",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-pdfjs.js",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -27,13 +29,14 @@
     "leaflet": "1.9.4",
     "next": "15.5.29",
     "papaparse": "5.5.3",
+    "pdfjs-dist": "4.10.38",
     "react": "18.2.0",
     "react-chartjs-2": "5.2.0",
     "react-dom": "18.2.0",
     "react-qr-code": "2.0.15",
+    "react-quill-new": "3.8.3",
     "react-to-print": "2.14.15",
-    "yup": "1.7.1",
-    "react-quill-new": "3.8.3"
+    "yup": "1.7.1"
   },
   "devDependencies": {
     "@types/node": "20.12.2",

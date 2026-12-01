@@ -1,0 +1,6 @@
+.link { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; gap:6px; padding:0 10px; height:40px; border:1px solid var(--line); border-radius:10px; color:var(--ink-700,#344054); background:#fff; font-size:12px; font-weight:600; }
+.link:hover { filter:brightness(.97); }
+.link:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+@media(max-width:767px) { .link { height:36px; width:36px; padding:7px; } }
+/* Night: a raised dark surface, so its light words stay readable */
+:global(:root[data-ui-mode="dark"]) .link { background: var(--d-surface-2, #1B212B); border-color: var(--d-line-strong, #3A4250); color: var(--d-ink, #E6E9EE); }

@@ -53,6 +53,8 @@ export const SCHOOL_MODULES = [
         hint: 'Bills and receipts for people who are not students — tenants, contractors.' },
     { flag: 'uses_canteen', label: 'Canteen', on: false,
         hint: 'Counter sales, card accounts, monthly posting at class-wise rates and item-wise collection — its own billing, apart from the fee bills.' },
+    { flag: 'uses_pdf_tools', label: 'PDF tools', on: false,
+        hint: 'Merge, split, convert, edit, sign and protect PDFs, opened from a button in the header.' },
 ];
 
 export const MODULE_GATES = {
@@ -75,6 +77,8 @@ export const MODULE_GATES = {
     // Canteen — the counter, card accounts, monthly posting and item-wise
     // collection: the canteen's own billing, apart from the fee bills.
     canteen: 'uses_canteen',
+    // PDF tools — a section of its own at /pdf-tools, opened from the header.
+    'pdf-tools': 'uses_pdf_tools',
 };
 
 /**
@@ -90,6 +94,7 @@ export const PERMISSION_CATEGORY_GATES = {
     HOSTEL: 'uses_hostel',
     EXTRA_BILLING: 'uses_extra_billing',
     CANTEEN: 'uses_canteen',
+    PDF_TOOLS: 'uses_pdf_tools',
 };
 export const PERMISSION_ID_GATES = {
     // STAFF: payment, salary posting, ledger/invoice deletion, pay slips, salary sheet

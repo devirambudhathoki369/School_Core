@@ -101,6 +101,7 @@ import libraryViews from "./library";
 import hostelViews from "./hostel";
 import extraBillingViews from "./extra_billing";
 import canteenViews from "./canteen";
+const PdfToolsEntry = dynamic(() => import("@/components/pdf_tools/Entry"));
 // 
 const Support = dynamic(() => import("@/components/views/support"));
 const Guides = dynamic(() => import("@/components/views/guides"));
@@ -199,6 +200,8 @@ const adminViews = {
     ...extraBillingViews,
     // canteen (per-school module — see configs/moduleGates.js)
     ...canteenViews,
+    // a section of its own at /pdf-tools; this address only leads there
+    "pdf-tools": () => <PdfToolsEntry />,
     // 
     // Attendance and its card readers have their own menu group now. The new
     // addresses are canonical; portalRoutes resolves old app.* bookmarks.

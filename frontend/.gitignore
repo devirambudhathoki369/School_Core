@@ -51,3 +51,6 @@ next-env.d.ts
 # internal docs — kept local, not committed (READMEs stay tracked)
 /FRONTEND_DEPLOYMENT.md
 /MAP.md
+
+# the PDF viewer, copied from node_modules (scripts/copy-pdfjs.js)
+/public/pdfjs/

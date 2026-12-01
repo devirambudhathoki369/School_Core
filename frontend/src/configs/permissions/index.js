@@ -214,6 +214,14 @@ const PERMISSIONS = {
         PROFILE: 2711,      // one person's canteen billing, payments, transaction history
         USER_SETUP: 2712,   // tick the students who use a facility
     },
+    // PDF_TOOLS_ID: 2801-2900
+    //
+    // The SECOND gate, like the canteen's: the school has to have been given
+    // the PDF tools. One tick opens all of them: they work on files a person
+    // brings, not on the school's records.
+    PDF_TOOLS: {
+        USE: 2801,
+    },
     HOSTEL: {
         SETUP: 2501,        // hostels, blocks, room types
         ROOMS: 2502,        // rooms and beds
@@ -251,6 +259,7 @@ const TESTED_PERMISSIONS = [1,
     2501, 2502, 2503, 2504, 2505, 2506, 2507, 2508, 2509, 2510,
     2601, 2602, 2603, 2604,
     2701, 2702, 2703, 2705, 2706, 2707, 2708, 2709, 2711, 2712,
+    2801,
 ];
 
 /*
