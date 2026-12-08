@@ -62,7 +62,11 @@ function publish(next) {
  * @param {string} [options.requireText] When set, the confirming button stays
  *   disabled until the user types this exact word. For the handful of actions
  *   that rewrite every row in a school, a click is too cheap.
- * @returns {Promise<boolean>}
+ * @param {string} [options.askReason] When set, a box with this label asks
+ *   why, and the promise answers the reason typed (never empty) or false.
+ *   For a record that is kept with its reason: a cancelled subscription, a
+ *   voided payment, a declined request.
+ * @returns {Promise<boolean|string>}
  */
 export function confirmAction(options) {
     const opts = typeof options === "string" ? { title: options } : (options || {});
@@ -127,7 +131,7 @@ export function ConfirmHost() {
     }, [req]);
 
     function close(result) {
-        req?.resolve?.(result);
+        req?.resolve?.(result && req.askReason ? typed.trim() : result);
         publish(null);
     }
 
@@ -135,7 +139,9 @@ export function ConfirmHost() {
 
     const tone = TONES[req.tone] || TONES.danger;
     const Icon = tone.icon;
-    const locked = req.requireText && typed.trim() !== req.requireText;
+    const locked = req.askReason
+        ? !typed.trim()
+        : req.requireText && typed.trim() !== req.requireText;
 
     return (
         <Dialog
@@ -158,7 +164,17 @@ export function ConfirmHost() {
             </DialogHeader>
             <DialogBody className="pt-0 pb-4 text-copy leading-6 text-blue-gray-600">
                 {req.body || "This cannot be undone."}
-                {req.requireText && (
+                {req.askReason && (
+                    <div className="mt-4">
+                        <label htmlFor="app-confirm-reason" className="block text-xs font-semibold text-blue-gray-700 mb-1.5">
+                            {req.askReason}
+                        </label>
+                        <textarea id="app-confirm-reason" rows={2} value={typed} maxLength={1000}
+                            onChange={(e) => setTyped(e.target.value)}
+                            className="app-field-shell block w-full rounded-[7px] border border-blue-gray-200 p-2 text-sm text-blue-gray-900 focus:outline-none focus:ring-2 focus:ring-teal-400/40" />
+                    </div>
+                )}
+                {!req.askReason && req.requireText && (
                     <div className="mt-4">
                         <label className="block text-xs font-semibold text-blue-gray-700 mb-1.5">
                             Type <b className="font-mono">{req.requireText}</b> to confirm

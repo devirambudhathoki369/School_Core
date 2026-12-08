@@ -3,13 +3,14 @@ import { Button, Dialog, DialogBody, DialogFooter, DialogHeader, IconButton } fr
 import { BuildingOffice2Icon, ExclamationCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import FormSaveButton from "@/components/buttons/FormSaveButton";
 import Checkbox from "@/components/inputs/Checkbox";
-import { PasswordInput, SearchInput, TextInput } from "@/components/inputs";
+import { PasswordInput, SearchInput, SelectInput, TextInput } from "@/components/inputs";
 import { Error } from "@/components/Error";
 import { useEnrollmentContext } from "@/contexts/EnrollmentContext";
 import useBackdropDismiss from "@/hooks/backdropDismiss";
 import { SCHOOL_MODULES } from "@/configs/moduleGates";
 import { confirmAction } from "@/components/ConfirmDialog";
 import { getCanteenAccess } from "@/services/functions/canteen";
+import { rupees } from "@/services/functions/licensing";
 
 // One titled block of the form. `!items-start`: a field with a message under it
 // must not push its neighbours' inputs a line up (`.mygrid` bottom-aligns).
@@ -28,10 +29,11 @@ function Group({ title, children }) {
 // Every switch shares one shape: tick → onChange, leave → onBlur.
 // `confirmOff`, when given, is asked before a tick is taken off; answering
 // no leaves the facility on.
-function Flag({ name, text, description = null, admin, methods, confirmOff = null }) {
+function Flag({ name, text, description = null, admin, methods, confirmOff = null, disabled = false, checked }) {
     return (
         <div className="app-dialog-flag sm:col-span-6">
-            <Checkbox name={name} checked={admin?.[name]} text={text} description={description} onClick={async () => {
+            <Checkbox name={name} checked={checked ?? admin?.[name]} text={text} description={description} disabled={disabled} onClick={async () => {
+                if (disabled) return;
                 const next = !admin?.[name];
                 if (!next && confirmOff && !(await confirmOff())) return;
                 methods.onChange({ name, value: next });
@@ -51,10 +53,17 @@ function Flag({ name, text, description = null, admin, methods, confirmOff = nul
  * Year list AND the form under it, with everything typed.
  */
 function SchoolFormDialog() {
-    const { data: { admin, economicYears, formOpen, formError }, errors, methods, status } = useEnrollmentContext();
+    const { data: { admin, economicYears, formOpen, formError, licence, plans = [] }, errors, methods, status } = useEnrollmentContext();
     const titleId = useId();
     const aboutId = useId();
     const isEdit = !!admin?.id;
+    // A new school on a plan has that plan's facilities and its last day as the
+    // renew date. A school on a subscription is changed under Subscriptions:
+    // here its facilities and renew date are shown, not edited.
+    const plan = !isEdit && licence?.plan !== "custom" ? plans.find((p) => String(p.id) === String(licence?.plan)) : null;
+    const managed = isEdit && !!admin?.managed;
+    const fromPlan = plan ? new Set(plan.modules.map((code) => `uses_${code}`)) : null;
+    const setLicence = ({ name, value }) => methods.onLicenceChange?.({ name, value });
 
     // The facilities are switched here and only here. Switching the canteen
     // off strands the money families have topped up onto cards, so the school
@@ -144,7 +153,35 @@ function SchoolFormDialog() {
 
                         <Group title="Licence">
                             <SearchInput input={{ name: 'economic_year', label: "Economic Year", options: economicYears, required: true }} value={admin?.economic_year} {...methods} error={errors?.economic_year} />
-                            <TextInput value={admin?.renew_date} input={{ name: 'renew_date', label: 'Renew Date', required: true }} {...methods} error={errors?.renew_date} />
+                            {!isEdit && <>
+                                <SelectInput value={licence?.plan} onChange={setLicence}
+                                    input={{ name: 'plan', label: 'Plan', options: [
+                                        { value: 'custom', name: 'None: the facilities ticked' },
+                                        ...plans.map((p) => ({ value: String(p.id), name: p.name })),
+                                    ] }} />
+                                {plan && <>
+                                    <SelectInput value={licence?.kind} onChange={setLicence}
+                                        input={{ name: 'kind', label: 'Starts with', options: [
+                                            { value: 'paid', name: 'A paid term' },
+                                            { value: 'trial', name: 'A free trial' },
+                                        ] }} />
+                                    {licence?.kind === 'trial'
+                                        ? <TextInput value={licence?.trial_days} onChange={setLicence}
+                                            input={{ name: 'trial_days', label: 'Trial length (days)', type: 'number', placeholder: String(plan.trial_days || 14) }} />
+                                        : <SelectInput value={licence?.months} onChange={setLicence}
+                                            input={{ name: 'months', label: 'Term', options: Object.keys(plan.prices).sort((a, b) => a - b).map((months) => ({
+                                                value: months, name: `${months === '12' ? '1 year' : `${months} month${months === '1' ? '' : 's'}`} · ${rupees(plan.prices[months])}`,
+                                            })) }} />}
+                                </>}
+                                <TextInput value={licence?.starts_on} onChange={setLicence}
+                                    input={{ name: 'starts_on', label: 'Starts on (BS)', placeholder: 'Today' }} />
+                            </>}
+                            {plan
+                                ? <TextInput value="" input={{ name: 'renew_date', label: 'Renew Date', readOnly: true, placeholder: 'The last day of the plan' }} onChange={() => null}
+                                    info="Set from the plan's term or trial when the school is saved." />
+                                : <TextInput value={admin?.renew_date} input={{ name: 'renew_date', label: 'Renew Date', required: !managed, readOnly: managed }} {...methods}
+                                    error={errors?.renew_date}
+                                    info={managed ? `${admin?.plan_name || 'Subscription'}: change it under Subscriptions.` : undefined} />}
                         </Group>
 
                         <Group title="Admin sign-in">
@@ -157,16 +194,16 @@ function SchoolFormDialog() {
                         {/* What the school gets. A facility left unticked is
                             off the school's menus and refused by the server;
                             switching one off later deletes nothing in it. */}
-                        <Group title="Facilities">
+                        <Group title={plan ? `Facilities in ${plan.name}` : managed ? "Facilities, from its subscription" : "Facilities"}>
                             {SCHOOL_MODULES.map(({ flag, label, hint }) => (
                                 <Flag key={flag} name={flag} text={label} description={hint} admin={admin} methods={methods}
+                                    disabled={!!plan || managed} checked={fromPlan ? fromPlan.has(flag) : undefined}
                                     confirmOff={flag === 'uses_canteen' && isEdit ? confirmCanteenOff : null} />
                             ))}
                         </Group>
 
                         <Group title="Options">
                             <Flag name="uses_sms" text="Uses SMS?" admin={admin} methods={methods} />
-                            <Flag name="uses_mobile_app" text="Uses mobile app?" admin={admin} methods={methods} />
                             <Flag name="test_account" text="Is this a testing school profile?" admin={admin} methods={methods} />
                             <Flag name="time_set_required" text="Time set required? (attendance in/out cutoff)" admin={admin} methods={methods} />
                         </Group>

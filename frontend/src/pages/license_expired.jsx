@@ -3,6 +3,7 @@ import { ArrowRightStartOnRectangleIcon, ExclamationCircleIcon } from "@heroicon
 import Support from "@/components/views/support";
 import logout from "@/services/functions/auth/logout";
 import { findSignedInRole, loginPathFor } from "@/methods/portalSignOut";
+import { getMyPlan, requestPlan, rupees } from "@/services/functions/licensing";
 
 /**
  * The screen a school lands on when its licence has run out.
@@ -92,11 +93,86 @@ function LicenseExpiredPage() {
                     </div>
                 }
             </section>
+            {role === "admin" && <AskToRenew />}
             <div className="w-full max-w-2xl">
                 <Support />
             </div>
         </main>
     )
+}
+
+/**
+ * The school admin's way back in: what ended, what is owed, and asking the
+ * provider to renew (POST /licensing/mine/requests). The licensing calls stay
+ * open to a lapsed school's admin (`licence_exempt`); staff have none of them.
+ */
+function AskToRenew() {
+    const [mine, setMine] = useState(null);
+    const [choice, setChoice] = useState({ plan: "", months: "" });
+    const [sending, setSending] = useState(false);
+    const [note, setNote] = useState(null); // {ok, text}
+
+    async function load() {
+        const [status, , data] = await getMyPlan();
+        if (status !== 200) { setMine(false); return; }
+        setMine(data);
+        const plan = data.plans.find((p) => p.id === data.licence.plan?.id) || data.plans[0];
+        const months = plan ? (plan.prices["12"] ? "12" : Object.keys(plan.prices).sort((a, b) => b - a)[0]) : "";
+        setChoice({ plan: plan ? String(plan.id) : "", months: months || "" });
+    }
+    useEffect(() => { load(); }, []);
+
+    if (!mine) return null;
+    const { licence, open_request: open } = mine;
+    const plan = mine.plans.find((p) => String(p.id) === choice.plan);
+
+    async function send(e) {
+        e.preventDefault();
+        if (sending || !plan) return;
+        setSending(true);
+        const [status, message] = await requestPlan({ plan: plan.id, months: Number(choice.months) });
+        setSending(false);
+        setNote({ ok: status === 200, text: message });
+        if (status === 200) load();
+    }
+
+    const field = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-left text-slate-800";
+    return (
+        <section className="pub-card w-full max-w-2xl p-7 sm:p-8" aria-labelledby="renew-title">
+            <h2 id="renew-title" className="text-lg font-semibold text-slate-900">
+                {licence.trial ? "Your free trial has ended" : `${licence.plan?.name || "Your plan"} ended on ${licence.ends_on || "its renewal date"}`}
+            </h2>
+            {Number(mine.balance) > 0 &&
+                <p className="mt-1 text-slate-600">Still to pay on earlier subscriptions: <strong>{rupees(mine.balance, { paisa: true })}</strong>.</p>}
+            {open
+                ? <p className="mt-4 rounded-lg bg-slate-50 px-4 py-3 text-slate-700">
+                    You asked for <strong>{open.plan.name}</strong>, {open.term}, on {open.asked_on}. Your provider will be in touch.
+                </p>
+                : mine.plans.length > 0 &&
+                <form onSubmit={send} className="mt-4 grid grid-cols-1 gap-3 text-left sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    <label className="text-sm font-medium text-slate-700">Plan
+                        <select className={field} value={choice.plan} onChange={(e) => {
+                            const next = mine.plans.find((p) => String(p.id) === e.target.value);
+                            setChoice({ plan: e.target.value, months: next?.prices[choice.months] ? choice.months : Object.keys(next?.prices || {})[0] || "" });
+                        }}>
+                            {mine.plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                        </select>
+                    </label>
+                    <label className="text-sm font-medium text-slate-700">For
+                        <select className={field} value={choice.months} onChange={(e) => setChoice((c) => ({ ...c, months: e.target.value }))}>
+                            {mine.terms.filter((t) => plan?.prices[String(t.months)]).map((t) => (
+                                <option key={t.months} value={t.months}>{t.label} · {rupees(plan.prices[String(t.months)])}</option>
+                            ))}
+                        </select>
+                    </label>
+                    <button type="submit" className="pub-btn pub-btn-primary" disabled={sending || !plan || !choice.months}>
+                        {sending ? "Sending…" : "Ask to renew"}
+                    </button>
+                </form>}
+            {note &&
+                <p role={note.ok ? "status" : "alert"} className={`mt-3 text-sm ${note.ok ? "text-emerald-700" : "text-red-700"}`}>{note.text}</p>}
+        </section>
+    );
 }
 
 export default LicenseExpiredPage;

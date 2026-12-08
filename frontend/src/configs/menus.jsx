@@ -444,6 +444,12 @@ const adminMenu = [
         section: "Help",
         name: "School profile", view: 'profile', prefix: <UserIcon className="icon" />
     },
+    {
+        // the school's SchoolCore subscription. The admin's alone: staff never
+        // see it (methods/filterViews) and its API takes only the admin token.
+        section: "Help",
+        name: "Plan & billing", view: 'plan', adminOnly: true, prefix: <CreditCardIcon className="icon" />
+    },
     ...(
         process.env.NODE_ENV === 'development' ?
             [
@@ -474,6 +480,14 @@ const superAdminMenu = [
             // Library sharing stays: it is not a facility switch but which
             // other schools' students a library may serve.
             { name: "Library sharing", prefix: <BuildingLibraryIcon className="icon" />, view: 'library-access' },
+        ]
+    },
+    {
+        section: "Schools",
+        name: "Subscriptions", view: "licensing",
+        prefix: <WalletIcon className="icon" />, submenu: [
+            { name: "Schools & billing", view: "subscriptions", prefix: <BanknotesIcon className="icon" /> },
+            { name: "Plans & prices", view: "plans", prefix: <TagIcon className="icon" /> },
         ]
     },
     {

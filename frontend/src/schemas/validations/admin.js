@@ -28,7 +28,6 @@ const _adminValidationSchema = {
     economic_year: select("Economic year").must(),
     test_account: boolean().label("Account type").must(),
     uses_sms: boolean().label("Uses sms"),
-    uses_mobile_app: boolean().label("Uses mobile app").must(),
     // The facilities, each true/false (the server refuses anything else). Not
     // required: one the row does not carry is left as the school has it.
     ...Object.fromEntries(SCHOOL_MODULES.map(({ flag, label }) => [flag, boolean().label(label)])),

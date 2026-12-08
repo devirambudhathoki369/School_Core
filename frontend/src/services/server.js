@@ -194,11 +194,28 @@ export function leaveStaleSession(reason, switchedTo = false) {
     return true;
 }
 
+/**
+ * The school's licence has lapsed past its grace days: the server answers 402
+ * `licence_expired` to everything but its Plan & billing calls
+ * (main/views/BaseViews.SecuredAPIView.enforce_licence). The session is fine,
+ * so it is not ended; the portal goes to the page that says why, once.
+ */
+function leaveForLapsedLicence() {
+    if (typeof window === "undefined" || redirecting) return;
+    if ((window.location.pathname || "").startsWith("/license_expired")) return;
+    redirecting = true;
+    const role = currentRole();
+    window.location.replace(`/license_expired${role ? `?role=${encodeURIComponent(role)}` : ""}`);
+}
+
 server.interceptors.response.use(
     response => response,
     error => {
         const status = error?.response?.status;
         const url = error?.config?.url || "";
+        if (status === 402 && error?.response?.data?.code === "licence_expired") {
+            leaveForLapsedLicence();
+        }
         if (status === 401 && !AUTH_ENDPOINTS.test(url)) {
             // Fire-and-forget: the caller's rejection must not wait on a
             // network round-trip it never asked for.

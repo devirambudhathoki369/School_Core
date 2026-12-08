@@ -4,6 +4,7 @@ import SchoolSummary from "@/components/views/reports/dashboards/school/summary"
 import ClasswiseStudentStatistics from "@/components/views/reports/dashboards/class/classwise_student_statistics";
 // 
 import StudentEnrollment from "@/components/views/enrollments/student";
+const PlanAndBilling = dynamic(() => import("@/components/views/plan_billing"));
 const StudentList = dynamic(() => import("@/components/views/enrollments/students_list"));
 const StaffEnrollment = dynamic(() => import("@/components/views/enrollments/staff"));
 const ClassPromotion = dynamic(() => import("@/components/views/enrollments/class_promotion"));
@@ -237,6 +238,8 @@ const adminViews = {
     //
     'support': () => <Support />,
     'guides': () => <Guides />,
-    'profile': () => <SchoolProfile />
+    'profile': () => <SchoolProfile />,
+    // the school's SchoolCore subscription (admin only: see menus.jsx)
+    'plan': () => <PlanAndBilling />,
 };
 export default adminViews;

@@ -50,7 +50,6 @@ function SchoolDetailsDialog() {
     // line shows only for a row that really carries the value.
     const isTest = flagOf(school, 'test_account');
     const flags = [
-        ['Mobile app', flagOf(school, 'uses_mobile_app')],
         ['SMS', typeof school?.uses_sms === 'boolean' ? school.uses_sms : null],
         ['Time set required', flagOf(school, 'time_set_required')],
         ['Testing profile', isTest],

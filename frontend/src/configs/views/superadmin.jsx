@@ -25,11 +25,16 @@ const SupportDetails = dynamic(() => import("@/components/views/superadmin/suppo
 const GuidesManagement = dynamic(() => import("@/components/views/superadmin/guides"));
 const SuperAdminDashboard = dynamic(() => import("@/components/views/superadmin/dashboard"));
 const MyPassword = dynamic(() => import("@/components/views/superadmin/my_password"));
+const LicensingSubscriptions = dynamic(() => import("@/components/views/superadmin/licensing/Subscriptions"));
+const LicensingPlans = dynamic(() => import("@/components/views/superadmin/licensing/Plans"));
 
 const superAdminViews = {
     'database-backup': <DatabaseBackup />,
     'dashboard': <SuperAdminDashboard />,
     'setup.client': <AdminManagementView />,
+    // what each school pays for and has (licensing/)
+    'licensing.subscriptions': <LicensingSubscriptions />,
+    'licensing.plans': <LicensingPlans />,
     'setup.economic-year': <EconomicYear />,
     // per-school academic + accounting years (schools can only CLOSE their own)
     'setup.school-fiscal-years': <SchoolFiscalYears />,

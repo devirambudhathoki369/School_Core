@@ -32,11 +32,32 @@ export function licenceState(days) {
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
+/**
+ * Where the licence stands, from the server's own reading when it sent one
+ * (`profile.licence`, licensing/services/licence.py: plans, free trials,
+ * renewals back to back), else from the days left as before.
+ */
+export function profileLicence(profile) {
+    const licence = profile?.licence;
+    if (!licence?.state) return { ...licenceState(profile?.renew_days_left), trial: false };
+    const days = licence.days_left;
+    const grace = typeof licence.grace_days === "number" ? licence.grace_days : GRACE_DAYS;
+    return {
+        state: licence.state,
+        trial: !!licence.trial,
+        daysLeft: days,
+        lapsedFor: typeof days === "number" ? -days : null,
+        locksIn: typeof days === "number" ? grace + days : null,
+        endsOn: licence.ends_on,
+        planName: licence.plan?.name,
+    };
+}
+
 function RenewAlert() {
     const { user: { user } } = useAppContext();
-    const days = user?.profile?.renew_days_left;
-    const status = licenceState(days);
+    const status = profileLicence(user?.profile);
     const [shown, setShown] = useState(null);
+    const isAdmin = user?.role === "admin";
 
     useEffect(() => {
         if (status.state === "expired") {
@@ -49,22 +70,27 @@ function RenewAlert() {
             return;
         }
         setShown(status.state === "near" || status.state === "grace" ? status : null);
-    }, [days]);
+    }, [status.state, status.daysLeft]);
 
     if (!shown) return null;
-    const on = bsDateLong(user?.profile?.renew_date) || user?.profile?.renew_date;
+    const ends = shown.endsOn || user?.profile?.renew_date;
+    const on = bsDateLong(ends) || ends;
+    // the admin can ask for the renewal from Plan & billing; staff ask the admin
+    const next = isAdmin ? " Ask for it from Plan & billing." : " Let the school's admin know.";
     return (
         <div className="fixed top-1/4 left-1/2 z-50">
             {shown.state === "near" &&
-                <AttentionBox interval={NEAR_INTERVAL} title="Your licence is due for renewal"
-                    description={shown.daysLeft === 0
-                        ? `It renews today (${on}). Renew it to keep every screen open.`
-                        : `It renews in ${plural(shown.daysLeft, "day")}, on ${on}.`} />}
+                <AttentionBox interval={NEAR_INTERVAL}
+                    title={shown.trial ? "Your free trial ends soon" : "Your licence is due for renewal"}
+                    description={(shown.daysLeft === 0
+                        ? `${shown.trial ? "The trial" : "It"} ends today (${on}).`
+                        : `${shown.trial ? "The trial" : "It"} ends in ${plural(shown.daysLeft, "day")}, on ${on}.`)
+                        + (shown.trial ? " Choose a plan to keep everything you have set up." : "") + next} />}
             {shown.state === "grace" &&
                 <AttentionBox interval={LAPSED_INTERVAL} title="Your licence has lapsed"
                     description={`It was due on ${on}, ${plural(shown.lapsedFor, "day")} ago. ${shown.locksIn === 0
                         ? "The system closes after today"
-                        : `The system closes in ${plural(shown.locksIn, "day")}`} unless it is renewed.`} />}
+                        : `The system closes in ${plural(shown.locksIn, "day")}`} unless it is renewed.${next}`} />}
         </div>
     )
 }

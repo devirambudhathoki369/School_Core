@@ -5,7 +5,7 @@ import {
     BuildingOffice2Icon, SwatchIcon, CalendarIcon, CalendarDaysIcon,
     UserIcon, CpuChipIcon, BellAlertIcon, AcademicCapIcon, ChartBarIcon, CheckCircleIcon,
     ArrowUturnLeftIcon, IdentificationIcon, BanknotesIcon, ExclamationTriangleIcon,
-    DevicePhoneMobileIcon, ClockIcon,
+    DevicePhoneMobileIcon, ClockIcon, WalletIcon, TagIcon,
 } from "@heroicons/react/24/outline";
 
 import { useAppContext } from "@/contexts/AppContext";
@@ -29,6 +29,8 @@ import { Tile, Meter, bsDateLong } from "@/components/views/reports/dashboards/s
 // and the routine never sit in the same block.
 const ROUTINE = [
     { name: "School / Admin", view: "setup.client", Icon: BuildingOffice2Icon },
+    { name: "Subscriptions", view: "licensing.subscriptions", Icon: WalletIcon },
+    { name: "Plans & prices", view: "licensing.plans", Icon: TagIcon },
     { name: "Economic Year", view: "setup.economic-year", Icon: CalendarIcon },
     { name: "Staff Roles", view: "setup.staff-roles", Icon: UserIcon },
     { name: "RFID Devices", view: "setup.rfid-devices", Icon: CpuChipIcon },
@@ -47,11 +49,11 @@ const CAREFUL = [
     { name: "Clean Student Ledger posting", view: "manage.clean-student-ledger-posting" },
 ];
 
-// Facilities as the school form names them, plus the two services sold apart.
+// Facilities as the school form names them (the mobile app among them), plus
+// SMS, which is sold apart.
 const FACILITIES = [
     ...SCHOOL_MODULES.map(({ flag, label }) => ({ flag, label })),
     { flag: "uses_sms", label: "SMS" },
-    { flag: "uses_mobile_app", label: "Mobile app" },
 ];
 
 const BS_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;

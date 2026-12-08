@@ -52,6 +52,9 @@ function filterViews(menus, views, permissions) {
             if (menu?.id && permissions?.[menu.id] !== true) {
                 return acc;
             }
+            // the school admin's own pages (Plan & billing): no permission
+            // can give them to anyone else
+            if (menu?.adminOnly) return acc;
             acc.push({ ...menu });
             // register the view directly so it resolves for non-bypass roles
             // like `staff`.

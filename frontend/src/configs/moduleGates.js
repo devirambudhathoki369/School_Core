@@ -55,6 +55,8 @@ export const SCHOOL_MODULES = [
         hint: 'Counter sales, card accounts, monthly posting at class-wise rates and item-wise collection — its own billing, apart from the fee bills.' },
     { flag: 'uses_pdf_tools', label: 'PDF tools', on: false,
         hint: 'Merge, split, convert, edit, sign and protect PDFs, opened from a button in the header.' },
+    { flag: 'uses_mobile_app', label: 'Mobile app', on: false,
+        hint: 'The SchoolCore app for students, parents and staff: notices, homework, attendance, results, fees and the bus.' },
 ];
 
 export const MODULE_GATES = {

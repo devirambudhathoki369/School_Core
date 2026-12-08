@@ -85,8 +85,13 @@ check('the backend lists the same modules, labels and defaults, in order',
     rows, SCHOOL_MODULES.map(({ flag, label, on }) => ({ flag, label, on })));
 check('every gate is a module the school form offers',
     [...new Set(Object.values(MODULE_GATES))].every(flag => SCHOOL_MODULES.some(m => m.flag === flag)), true);
+// The mobile app has no portal pages of its own: the grant opens the phone API
+// (backend/mobileapi/auth.py, school_takes_app), and notices and pictures the
+// portal posts are read on the web as well.
+const NO_PORTAL_PAGES = ['uses_mobile_app'];
 check('every module the form offers is gated',
-    SCHOOL_MODULES.every(({ flag }) => Object.values(MODULE_GATES).includes(flag)), true);
+    SCHOOL_MODULES.filter(({ flag }) => !NO_PORTAL_PAGES.includes(flag))
+        .every(({ flag }) => Object.values(MODULE_GATES).includes(flag)), true);
 
 // ------------------------------------------ the gates name real pages --
 const require_ = (await import('node:module')).createRequire(import.meta.url);

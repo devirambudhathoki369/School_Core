@@ -42,8 +42,9 @@ const COLUMNS = [
     ['pan_no', 'pan no'],
     ['email'],
     ['renew_date', 'renew date'],
+    ['plan_name', 'plan'],
+    ['licence_label', 'licence'],
     ['slogan'],
-    ['uses_mobile_app_str', 'Uses mobile app?'],
     ['time_set_required_str', 'Time set required?'],
     ['test_account_str', 'test account?'],
 ];
