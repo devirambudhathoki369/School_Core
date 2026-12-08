@@ -55,7 +55,7 @@ from main.models.Student import Student
 from main.models.Staff import Staff
 from main.serializers.SchoolAdminSerializer import SchoolAdminSerializer
 from main.methods.nepaliDatetime import ndt_today, ndt_today_npt
-from main.methods.licence import with_licence
+from main.methods.licence import school_of_profile, with_licence
 from main.methods.busTracking import with_tracking_flag
 from main.methods.schoolModules import with_module_flags
 from .methods.getStaffProfile import getStaffProfile
@@ -112,7 +112,8 @@ ADMIN_PROFILE_RETURN_FIELDS = (
     "account",
     "preferences",
     "test_account",
-    "uses_mobile_app",
+    # `uses_mobile_app` is a module now (main.SchoolModule), added below like
+    # the others; its old column is only a mirror for the previous release.
     # MODULE ACCESS (`uses_hostel`, `uses_exams`, ...) is not a column: it is
     # added to the profile from main.SchoolModule by `with_module_flags`. It
     # rides along with the profile because the rail is drawn on first paint. The frontend gates each menu AND its view map on it
@@ -354,7 +355,9 @@ class LoginView(APIView):
                 elif self.role == UserRoles.ROLE_CANTEEN:
                     user_profile = canteen_user_profile(user)
                 # the licence's days left, counted in BS (main/methods/licence.py)
-                message["user"]["profile"] = with_licence(user_profile)
+                message["user"]["profile"] = with_licence(
+                    user_profile, school_of_profile(self.role, user_profile)
+                )
                 #
                 res = Response(message, status=status.HTTP_200_OK)
                 if token:
@@ -512,7 +515,7 @@ class ObtainView(APIView):
                 user["profile"] = {}
             elif self.role == UserRoles.ROLE_CANTEEN:
                 user["profile"] = canteen_user_profile(token_obj.user)
-            with_licence(user.get("profile"))
+            with_licence(user.get("profile"), school_of_profile(self.role, user.get("profile")))
             user["today"] = ndt_today()
             # Nepal's own day — see the note where the login payload sets it.
             user["today_npt"] = ndt_today_npt()

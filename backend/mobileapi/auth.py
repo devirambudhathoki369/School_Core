@@ -12,6 +12,7 @@ from django.utils import timezone
 from rest_framework import exceptions
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 
+from main.methods.schoolModules import school_has_module
 from main.models.Guardian import StudentGuardian
 from main.models.SchoolAdmin import SchoolAdmin
 from main.models.Staff import Staff
@@ -54,7 +55,19 @@ def linked_students(guardian):
 
 
 def school_takes_app(school: SchoolAdmin) -> bool:
-    return bool(school.is_active and school.uses_mobile_app and school.app_code)
+    """The school is on, has a code, and has the mobile app module (usually
+    from its plan: licensing/)."""
+    return bool(
+        school.is_active and school.app_code and school_has_module(school.id, "mobile_app")
+    )
+
+
+def school_licence_lapsed(school: SchoolAdmin) -> bool:
+    """The school's subscription ran out and its grace days are over. Its
+    people's sessions are kept: they work again the day it is renewed."""
+    from licensing.services.licence import licence_blocks
+
+    return licence_blocks(school.id)
 
 
 def still_at_school(role: int, account, school_id: int) -> bool:
@@ -106,6 +119,16 @@ class MobileTokenAuthentication(BaseAuthentication):
 
         if not school_takes_app(session.school):
             raise exceptions.AuthenticationFailed("The school has switched the app off.")
+        if school_licence_lapsed(session.school):
+            # not "sign in again": the session is kept, and works again the
+            # day the school renews. The app shows this message as it is.
+            from .errors import MobileError
+
+            raise MobileError(
+                "school_lapsed",
+                "The school's SchoolCore subscription has ended. It opens again once the school renews it.",
+                403,
+            )
         account = session.account
         if session.role != AppSession.PARENT and credential_stamp(account) != session.credential_stamp:
             revoke(AppSession.objects.filter(pk=session.pk), AppSession.PASSWORD_CHANGED)

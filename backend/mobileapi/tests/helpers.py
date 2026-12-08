@@ -5,6 +5,7 @@ from rest_framework.test import APIClient
 
 from account.auth.context import users_context
 from account.models import StaffAccount, StudentAccount
+from main.methods.schoolModules import set_school_modules
 from main.models.FiscalYears import EconomicYear
 from main.models.Guardian import Guardian, StudentGuardian
 from main.models.Staff import Staff, StaffRole
@@ -51,8 +52,9 @@ class MobileFixtures:
     def school(tag, year, code):
         school = DigitalIdTests.school(tag, year)
         school.app_code = code
-        school.uses_mobile_app = True
         school.save()
+        # the mobile app is a module (main.SchoolModule), not the old column
+        set_school_modules(school, {"mobile_app": True})
         return school
 
     @staticmethod

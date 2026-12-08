@@ -27,7 +27,9 @@ class Command(BaseCommand):
             if not schools.exists():
                 raise CommandError(f"No school with id {school}.")
         else:
-            schools = SchoolAdmin.objects.filter(uses_mobile_app=True, is_active=True)
+            schools = SchoolAdmin.objects.filter(
+                modules__module_id="mobile_app", modules__is_active=True, is_active=True
+            )
         total = LinkReport()
         with transaction.atomic():
             for each in schools.order_by("id"):

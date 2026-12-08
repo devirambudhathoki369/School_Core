@@ -29,8 +29,36 @@ def renew_days_left(renew_date, today=None):
         return None
 
 
-def with_licence(profile):
-    """Add `renew_days_left` to a sign-in profile that carries a `renew_date`."""
-    if isinstance(profile, dict) and "renew_date" in profile:
+def with_licence(profile, school_id=None):
+    """Tell a sign-in profile where its school's licence stands.
+
+    With the school: `licence` -- state, plan, days left, trial, limits
+    (licensing/services/licence.py) -- and, for a school on subscriptions,
+    `renew_date` / `renew_days_left` from it, which a browser of the previous
+    release still reads. Without one, as before: `renew_days_left` from the
+    profile's own `renew_date`."""
+    if not isinstance(profile, dict):
+        return profile
+    if school_id:
+        from licensing.services.licence import licence_of, licence_payload
+
+        licence = licence_of(school_id)
+        payload = licence_payload(licence)
+        profile["licence"] = payload
+        if licence.source == "subscription":
+            profile["renew_date"] = payload["ends_on"]
+            profile["renew_days_left"] = licence.days_left
+            return profile
+    if "renew_date" in profile:
         profile["renew_days_left"] = renew_days_left(profile.get("renew_date"))
     return profile
+
+
+def school_of_profile(role, profile):
+    """The school a sign-in profile belongs to: an admin's profile IS the
+    school; staff, students and canteen users name theirs."""
+    if not isinstance(profile, dict):
+        return None
+    if role == "admin":
+        return profile.get("id")
+    return profile.get("school_id") or profile.get("school")

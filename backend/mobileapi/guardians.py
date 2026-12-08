@@ -21,6 +21,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from main.methods.schoolModules import school_has_module
 from main.models.Guardian import EMAIL_REGEX, MOBILE_PHONE_REGEX, Guardian, StudentGuardian
 from main.models.Student import Student
 
@@ -162,7 +163,7 @@ def link_school(school) -> LinkReport:
 def sync_student(student) -> None:
     """Follow one student's contact on record: drop the stale link, add the new."""
     school = student.class_info.school
-    if not school.uses_mobile_app:
+    if not school_has_module(school.id, "mobile_app"):
         return
     phone = normalize_phone(student.guardian_info.guardian_contact) if student.guardian_info_id else None
     with transaction.atomic():

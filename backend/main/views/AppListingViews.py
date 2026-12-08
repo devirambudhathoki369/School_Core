@@ -21,6 +21,7 @@ from rest_framework.views import APIView
 
 from account.auth.Authentication import SuperAdminTokenAuthentication
 from .BaseViews import SecuredAPIView
+from ..methods.schoolModules import school_has_module
 from ..models.SchoolAdmin import SchoolAdmin
 from ..models.superadmin.AppListing import SchoolAppListing
 
@@ -81,7 +82,7 @@ def _listing(request, school, listing=None):
         "school_email": school.email or "",
         "school_contact": school.contact or school.telephone or "",
         "school_logo": _absolute(request, school.logo),
-        "uses_mobile_app": school.uses_mobile_app,
+        "uses_mobile_app": school_has_module(school.id, "mobile_app"),
         #
         "app_name": app_name,
         "app_description": description or default_description(app_name),
@@ -171,7 +172,9 @@ class AppListingView(SecuredAPIView):
         # Only the schools that actually ship an app — the rest have no store
         # listing to describe, and padding the console with them hides the ones
         # that matter.
-        schools = schools.filter(uses_mobile_app=True).order_by("name")
+        schools = schools.filter(
+            modules__module_id="mobile_app", modules__is_active=True
+        ).order_by("name")
         return Response([_listing(request, school) for school in schools])
 
     def put(self, request):

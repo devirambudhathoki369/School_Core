@@ -53,7 +53,10 @@ class SchoolAdmin(BaseModel):
     education_levels = JSONField(default=list)
     test_account = BooleanField(default=False)
     uses_sms = BooleanField(default=False)
-    uses_mobile_app = BooleanField(default=False)
+    # DEPRECATED like uses_hostel below: the mobile app is the `mobile_app`
+    # module (main.SchoolModule), usually given by the school's plan. Written
+    # alongside the grant for one release; nothing of this release reads it.
+    uses_mobile_app = BooleanField(default=False, editable=False)
     # The public code a parent, student or teacher types into the mobile app
     # to find this school (mobile/SPEC.md §2). Set by the superadmin; never
     # the admin's username, which would hand out half of a login.

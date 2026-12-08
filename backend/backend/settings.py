@@ -130,6 +130,9 @@ INSTALLED_APPS = [
     "pdftools",
     "rfid",  # rfid/biometrics attendance
     "mobileapi",  # the mobile app's own API, /api/mobile/v1/ (mobile/SPEC.md)
+    # plans, subscriptions, free trials and payments; the licence every school
+    # runs on, and what its plan gives it (docs/LICENSING.md)
+    "licensing",
     #
     "django_cleanup.apps.CleanupConfig",
 ]

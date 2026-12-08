@@ -23,6 +23,11 @@ server refuses every view in MODULE_VIEWS to a school without that module
 (SecuredAPIView.enforce_school_modules). The frontend mirrors the same flags in
 configs/moduleGates.js. Keep the two in step.
 
+WHAT A SCHOOL HAS is decided by its subscription when it has one (licensing/):
+its plan's modules and its add-ons, written into main.SchoolModule by
+licensing.services.entitlements. The grants stay the one thing every gate
+reads; the subscription is why they are what they are.
+
 ADDING A MODULE: a line in MODULES and its views in MODULE_VIEWS; `migrate`
 adds it to the catalog. If existing schools are to have it, write a data
 migration that creates its catalog row (get_or_create -- post_migrate runs
@@ -43,6 +48,12 @@ MODULES = (
     ("extra_billing", "uses_extra_billing", "Extra billing", False),
     ("canteen", "uses_canteen", "Canteen", False),
     ("pdf_tools", "uses_pdf_tools", "PDF tools", False),
+    # The mobile app: students, parents, teachers and the office signing in to
+    # the school's code (mobileapi/). No portal screen of its own, so nothing
+    # in MODULE_VIEWS: the mobile API asks for the grant itself
+    # (mobileapi/auth.school_takes_app). Its old column, SchoolAdmin.
+    # uses_mobile_app, is written alongside it for one release.
+    ("mobile_app", "uses_mobile_app", "Mobile app", False),
 )
 
 MODULE_CODES = tuple(code for code, _, _, _ in MODULES)

@@ -23,7 +23,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, school=None, **options):
         schools = SchoolAdmin.objects.filter(pk=school) if school else SchoolAdmin.objects.filter(
-            uses_mobile_app=True, is_active=True
+            modules__module_id="mobile_app", modules__is_active=True, is_active=True
         )
         self.stdout.write(f"{'id':>5}  {'code':<8} {'parents':>8} {'linked':>7} {'review':>7} {'joined':>7} "
                           f"{'phones':>7} {'notify':>7}")

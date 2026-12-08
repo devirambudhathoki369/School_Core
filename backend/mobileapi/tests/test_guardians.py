@@ -8,6 +8,8 @@ from main.models.FiscalYears import EconomicYear
 from main.models.Guardian import Guardian, StudentGuardian
 from mobileapi.guardians import link_school, normalize_email, normalize_phone
 
+from main.methods.schoolModules import set_school_modules
+
 from .helpers import MobileFixtures, MobileTestMixin
 
 
@@ -103,8 +105,7 @@ class LinkGuardiansTests(MobileTestMixin, TestCase):
         self.assertTrue(StudentGuardian.objects.filter(student=self.asha, guardian=extra).exists())
 
     def test_schools_without_the_app_are_left_alone(self):
-        self.school.uses_mobile_app = False
-        self.school.save(update_fields=["uses_mobile_app"])
+        set_school_modules(self.school, {"mobile_app": False})
         with self.captureOnCommitCallbacks(execute=True):
             MobileFixtures.student(self.school, "Fio", phone="9888888888")
         self.assertFalse(Guardian.objects.exists())

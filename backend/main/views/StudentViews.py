@@ -49,7 +49,8 @@ from ..serializers.StudentSerializer import (
     StudentOtherInfoSerializer,
     StudentSerializer,
 )
-from .BaseViews import SecuredAPIView, caller_student_id, is_student_request
+from .BaseViews import SecuredAPIView, caller_school_ids, caller_student_id, is_student_request
+from licensing.services.limits import refuse_over_limit
 from .exams.ResultMigration import ResultMigrationMixin
 from ..methods.getStudentDetail import getClassDetails
 from ..constants.payment import TRANSPORTATION, OPENING_BALANCE, CARRY_FORWARD_OUT
@@ -178,6 +179,16 @@ class StudentsView(SecuredAPIView, ResultMigrationMixin):
             dataType == dict and "students" in data
         )  # from bulk_enrollment.jsx
         isListEnroll = dataType == list and len(data) > 0  # from postman
+        # the plan's size (licensing/services/limits.py): counted before
+        # anything is written, so a list over it adds nobody
+        adding = (
+            len(data.get("students") or []) if isBulkEnroll
+            else len(data) if isListEnroll
+            else 1
+        )
+        over = refuse_over_limit(caller_school_ids(request), "students", adding)
+        if over:
+            return over
         academic_year = data.get("academic_year", None)
         if isBulkEnroll:
             class_info = data.pop("class_info", None)

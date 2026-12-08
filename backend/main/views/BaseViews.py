@@ -5,7 +5,7 @@ import re
 from django.conf import settings
 from rest_framework.views import APIView
 from rest_framework import permissions
-from rest_framework.exceptions import AuthenticationFailed, PermissionDenied
+from rest_framework.exceptions import APIException, AuthenticationFailed, PermissionDenied
 from django.db.models import Q
 from rest_framework.response import Response
 from rest_framework import status
@@ -32,6 +32,34 @@ security_logger = logging.getLogger("django.security")
 
 # Methods that change nothing.
 READ_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
+class LicenceLapsed(APIException):
+    """The school's licence is past its grace days (or has not begun). 402 --
+    Payment Required -- so the portal tells it from every other refusal and
+    takes the person to the licence page (services/server.js)."""
+
+    status_code = status.HTTP_402_PAYMENT_REQUIRED
+    default_code = "licence_expired"
+
+    def __init__(self, body):
+        # the body as it is: APIException would turn its numbers, booleans
+        # and nulls into strings
+        self.detail = body
+
+
+def caller_licence_schools(request):
+    """The schools whose licence decides whether this request may run: the
+    caller's (caller_school_ids), or a canteen user's own school."""
+    schools = caller_school_ids(request)
+    if schools is not None:
+        return schools
+    from canteen.models import CanteenUserToken
+
+    if isinstance(getattr(request, "auth", None), CanteenUserToken):
+        school_id = getattr(request.user, "school_id", None)
+        return {school_id} if school_id else set()
+    return None
 
 
 def caller_school_ids(request):
@@ -139,6 +167,9 @@ class SecuredAPIView(APIView):
     parser_classes = (JSONParser,)
     include_docs = False
     allowed_user_roles = {}
+    # True for the few views a school whose licence has lapsed still reaches:
+    # its own Plan & billing page and its renewal request (licensing/views/school.py)
+    licence_exempt = False
 
     def __init__(self, **kwargs) -> None:
         include_docs = getattr(self, "include_docs")
@@ -148,10 +179,58 @@ class SecuredAPIView(APIView):
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
+        self.enforce_licence(request)
         self.enforce_school_modules(request)
         self.enforce_student_boundary(request)
         self.enforce_staff_permissions(request)
         self.enforce_named_records_scope(request)
+
+    def enforce_licence(self, request):
+        """
+        A school whose licence has run out -- past its grace days, or a
+        subscription not yet begun -- is refused everywhere but its own Plan &
+        billing page (licensing/services/licence.py).
+
+        The browser has long sent such a school to /license_expired, but every
+        API still answered it: the lock was one closed tab away. It lives here
+        now. The school comes from the token, as for the modules. Superadmin
+        and superuser tokens pass. Also, once a day per school, its facilities
+        are brought in line with the subscription in effect (a renewal into
+        another plan takes effect the morning it starts).
+        """
+        if request.method == "OPTIONS":
+            return
+        schools = caller_licence_schools(request)
+        if not schools:
+            return
+        from licensing.services.entitlements import refresh_school_daily
+        from licensing.services.licence import licence_of, licence_payload
+
+        for school_id in sorted(schools):
+            refresh_school_daily(school_id)
+            if self.licence_exempt:
+                continue
+            licence = licence_of(school_id)
+            if not licence.blocked:
+                continue
+            security_logger.warning(
+                "licence refused: %s %s by %s, school %s is %s",
+                request.method,
+                request.path,
+                getattr(request.user, "username", "?"),
+                school_id,
+                licence.state,
+            )
+            raise LicenceLapsed({
+                "message": (
+                    "This school's plan starts later. Ask your provider."
+                    if licence.state == "not_started"
+                    else "This school's SchoolCore licence has run out. "
+                    "The school admin can renew it from Plan & billing."
+                ),
+                "code": "licence_expired",
+                "licence": licence_payload(licence),
+            })
 
     def enforce_school_modules(self, request):
         """

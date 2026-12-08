@@ -151,6 +151,8 @@ urlpatterns = [
             )
         ),
     ),
+    # plans, subscriptions, free trials and payments (licensing/)
+    path("licensing/", include(("licensing.urls", "licensing"), namespace="licensing")),
     # rfid
     path("iclock/", include("rfid.urls.device")),
     path("rfid/", include("rfid.urls.v1")),

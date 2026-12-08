@@ -15,9 +15,10 @@ from ..constants.school_modules import FLAG, MODULE_CODES
 from ..models.SchoolAdmin import SchoolAdmin
 from ..models.SchoolModule import SchoolModule
 
-# The two modules that still have a column on the school, kept one release as
-# a mirror for code of the previous release (see SchoolAdmin.uses_hostel).
-_MIRRORED = ("hostel", "extra_billing")
+# The modules that still have a column on the school, kept one release as a
+# mirror for code of the previous release (see SchoolAdmin.uses_hostel and
+# uses_mobile_app).
+_MIRRORED = ("hostel", "extra_billing", "mobile_app")
 
 
 def granted_modules(school_ids):

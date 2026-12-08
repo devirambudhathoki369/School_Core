@@ -194,6 +194,8 @@ services:
       ENABLE_SMS_DELIVERY_SYNC: ${ENABLE_SMS_DELIVERY_SYNC:-false}
       # removes files past their hour and sends nothing, so it is on
       ENABLE_PDF_CLEANUP: ${ENABLE_PDF_CLEANUP:-true}
+      # brings each school's facilities in line with its subscription; sends nothing
+      ENABLE_LICENCE_SYNC: ${ENABLE_LICENCE_SYNC:-true}
     volumes:
       - media:/data/media
       - private_media:/data/private_media

@@ -85,7 +85,8 @@ class SchoolModuleGateTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.year = EconomicYear.objects.create(name="2083/84", start_date="2083-04-01", end_date="2084-03-31")
-        cls.full = make_school(cls.year, "full", hostel=True, extra_billing=True, canteen=True, pdf_tools=True)
+        cls.full = make_school(cls.year, "full", hostel=True, extra_billing=True, canteen=True, pdf_tools=True,
+                               mobile_app=True)
         cls.bare = make_school(cls.year, "bare", **{code: False for code in MODULE_CODES})
 
     def setUp(self):
@@ -199,7 +200,8 @@ class SchoolFormTests(TestCase):
     def test_a_new_school_gets_only_the_facilities_chosen(self):
         chosen = {"uses_exams": True, "uses_payroll": False, "uses_accounting": False,
                   "uses_library": True, "uses_inventory": False, "uses_hostel": True,
-                  "uses_extra_billing": False, "uses_canteen": True, "uses_pdf_tools": False}
+                  "uses_extra_billing": False, "uses_canteen": True, "uses_pdf_tools": False,
+                  "uses_mobile_app": False}
         response = self.new_school("newschool", **chosen)
         self.assertEqual(response.status_code, 200, response.data)
         school = SchoolAdmin.objects.get(account__username="newschool")
@@ -368,6 +370,11 @@ class SchoolModuleMigrationTests(TestCase):
         hostel = make_school(year, "m-hostel")
         both = make_school(year, "m-both")
         # as they stood before 0105: no grants or catalog, only the two columns
+        # (and no plans: the licensing catalog names modules, so it goes first)
+        from licensing.models import AddonPrice, PlanModule
+
+        PlanModule.objects.all().delete()
+        AddonPrice.objects.all().delete()
         SchoolModule.objects.all().delete()
         Module.objects.all().delete()
         SchoolAdmin.objects.filter(pk=hostel.pk).update(uses_hostel=True)
@@ -395,8 +402,9 @@ class SchoolModuleMigrationTests(TestCase):
         frozen = dict(self.migration.CATALOG)
         self.assertEqual({code: LABEL[code] for code in frozen}, frozen)
         # a module added since 0105 reaches the catalog by sync_module_catalog
-        # on migrate, and no school has it until the superadmin gives it
-        self.assertEqual(set(LABEL) - set(frozen), {"canteen", "pdf_tools"})
+        # on migrate, and no school has it until the superadmin gives it (the
+        # mobile app: 0123 gives it to the schools whose column said so)
+        self.assertEqual(set(LABEL) - set(frozen), {"canteen", "pdf_tools", "mobile_app"})
 
 
 class SchoolModuleRegistryTests(SimpleTestCase):

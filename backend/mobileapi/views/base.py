@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 
 from main.models.SchoolAdmin import SchoolAdmin
 
-from ..auth import MobileTokenAuthentication, school_takes_app
+from ..auth import MobileTokenAuthentication, school_licence_lapsed, school_takes_app
 from ..errors import MobileError, mobile_exception_handler
 from ..throttles import SessionThrottle, SessionWriteThrottle
 
@@ -62,5 +62,11 @@ def school_for_code(code: str) -> SchoolAdmin:
     if school is None or not school_takes_app(school):
         raise MobileError(
             "school_not_found", "No school uses that code. Check it with your school.", status.HTTP_404_NOT_FOUND
+        )
+    if school_licence_lapsed(school):
+        raise MobileError(
+            "school_lapsed",
+            "This school's SchoolCore subscription has ended, so the app is closed for now. Ask your school.",
+            status.HTTP_403_FORBIDDEN,
         )
     return school

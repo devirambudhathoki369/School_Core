@@ -21,7 +21,8 @@ from account.auth.Authentication import (
 from account.auth.UserRole import UserRoles
 
 #
-from .BaseViews import SecuredAPIView
+from .BaseViews import SecuredAPIView, caller_school_ids
+from licensing.services.limits import refuse_over_limit
 from ..methods.removeImages import clearImages, requestedRemovals
 from ..models.Staff import StaffRole, Staff
 from ..serializers.StaffSerializer import (
@@ -118,6 +119,10 @@ class StaffView(SecuredAPIView):
     @swagger_auto_schema(**STAFF_API["post"], request_body=StaffSerializer)
     def post(self, request):
         self.withoutPermissionGrants(request)
+        # the plan's size (licensing/services/limits.py)
+        over = refuse_over_limit(caller_school_ids(request), "staff", 1)
+        if over:
+            return over
         s = StaffSerializer(data=request.data)
         if s.is_valid():
             s.save()

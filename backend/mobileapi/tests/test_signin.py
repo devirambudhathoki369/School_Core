@@ -6,6 +6,8 @@ from django.test import TestCase, override_settings
 from mobileapi.models import AppSession, RefreshToken
 from mobileapi.tokens import MAX_SESSIONS_PER_ACCOUNT
 
+from main.methods.schoolModules import set_school_modules
+
 from .helpers import MobileFixtures, MobileTestMixin
 
 
@@ -22,8 +24,7 @@ class SchoolCodeTests(MobileTestMixin, TestCase):
 
     def test_an_unknown_code_or_a_school_without_the_app_is_not_found(self):
         self.assertEqual(self.error(self.get("schools/NOPE99")), "school_not_found")
-        self.school.uses_mobile_app = False
-        self.school.save(update_fields=["uses_mobile_app"])
+        set_school_modules(self.school, {"mobile_app": False})
         self.assertEqual(self.get("schools/ONE001").status_code, 404)
 
 
@@ -147,8 +148,7 @@ class TokenTests(MobileTestMixin, TestCase):
 
     def test_a_school_switching_the_app_off_refuses_without_ending(self):
         token = self.tokens()["access_token"]
-        self.school.uses_mobile_app = False
-        self.school.save(update_fields=["uses_mobile_app"])
+        set_school_modules(self.school, {"mobile_app": False})
         self.assertEqual(self.get("me", token).status_code, 401)
         self.assertIsNone(AppSession.objects.get().revoked_at)
 
