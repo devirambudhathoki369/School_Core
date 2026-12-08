@@ -21,5 +21,7 @@ def ensure_accounting_year(school):
         name=economic_year.name,
         start_date=economic_year.start_date,
         end_date=economic_year.end_date,
-        remarks="Created automatically from the school's Economic Year",
+        # remarks holds 50 characters: the longer note this used to write
+        # made every new school with accounting ticked fail to save
+        remarks="Made from the school's Economic Year",
     )
