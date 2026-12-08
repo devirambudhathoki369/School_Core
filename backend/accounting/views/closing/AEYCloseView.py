@@ -56,6 +56,21 @@ class AEYCloseView(SecuredAPIView, AccountingLedgerBalanceQueryMixin):
             ).first()
             if not closing_ey:
                 return self.RESPONSE__INVALID_REQUEST
+            # The year's result has to land somewhere: income and expense
+            # close to nil, and without this ledger their net simply vanished
+            # from the books. It must be one of the school's own live ledgers
+            # -- by id alone a close could write its result into another
+            # school's ledger.
+            if not AccountingLedger.objects.filter(
+                id=retained_earning_ledger_id if str(retained_earning_ledger_id or "").isdigit() else None,
+                school=school_id,
+                is_active=True,
+            ).exists():
+                return Response(
+                    {"message": "Choose the school's retained earnings ledger to close the year into."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            retained_earning_ledger_id = int(retained_earning_ledger_id)
             #
             # The year's OWN dates decide what belongs to it -- never the dates
             # the screen happened to send. Great Araniko closed FY 2082/083

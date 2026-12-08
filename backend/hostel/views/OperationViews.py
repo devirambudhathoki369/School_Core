@@ -32,6 +32,7 @@ from ..constants import (
     label,
 )
 from ..models.Allocation import HostelAllocation
+from ..models.Hostel import HostelRoom
 from ..models.Operations import (
     HostelAttendance,
     HostelComplaint,
@@ -482,6 +483,9 @@ class HostelComplaintView(HostelBaseView):
             return denied
         data = request.data
         title = (data.get("title") or "").strip()
+        room_id = self.int_or_none(data.get("room"))
+        if room_id and not HostelRoom.objects.filter(id=room_id, hostel_id=self.int_or_none(data.get("hostel"))).exists():
+            return self.refuse("That room is not in this hostel.")
         if not data.get("hostel") or not title:
             return self.RESPONSE__INVALID_REQUEST
         c = HostelComplaint.objects.create(
@@ -512,7 +516,10 @@ class HostelComplaintView(HostelBaseView):
             if data.get(key) not in (None, ""):
                 setattr(c, key, self.int_or_none(data.get(key)) or getattr(c, key))
         if "room" in data:
-            c.room_id = self.int_or_none(data.get("room"))
+            room_id = self.int_or_none(data.get("room"))
+            if room_id and not HostelRoom.objects.filter(id=room_id, hostel_id=c.hostel_id).exists():
+                return self.refuse("That room is not in this hostel.")
+            c.room_id = room_id
         if "student" in data:
             c.student_id = self.int_or_none(data.get("student"))
         if "assigned_to" in data:

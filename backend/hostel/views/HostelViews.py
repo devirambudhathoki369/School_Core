@@ -445,12 +445,16 @@ class HostelRoomView(HostelBaseView):
         room_type = HostelRoomType.objects.filter(
             id=data.get("room_type"), hostel=hostel
         ).first()
+        block_id = self.int_or_none(data.get("block"))
+        wrong = self._outside_hostel(hostel, block_id, None)
+        if wrong:
+            return wrong
         capacity = self.int_or_none(data.get("capacity")) or (
             room_type.bed_count if room_type else 1
         )
         room = HostelRoom.objects.create(
             hostel=hostel,
-            block_id=self.int_or_none(data.get("block")),
+            block_id=block_id,
             room_no=room_no,
             floor=self.int_or_none(data.get("floor")) or 0,
             room_type=room_type,
@@ -487,10 +491,15 @@ class HostelRoomView(HostelBaseView):
                 },
                 status=400,
             )
+        block_id = self.int_or_none(data.get("block"))
+        room_type_id = self.int_or_none(data.get("room_type"))
+        wrong = self._outside_hostel(room.hostel, block_id, room_type_id)
+        if wrong:
+            return wrong
         room.room_no = (data.get("room_no") or room.room_no).strip()
-        room.block_id = self.int_or_none(data.get("block"))
+        room.block_id = block_id
         room.floor = self.int_or_none(data.get("floor")) or 0
-        room.room_type_id = self.int_or_none(data.get("room_type"))
+        room.room_type_id = room_type_id
         room.capacity = capacity
         room.status = self.int_or_none(data.get("status")) or room.status
         room.remarks = data.get("remarks") or None
@@ -519,6 +528,15 @@ class HostelRoomView(HostelBaseView):
         room.save(update_fields=["is_active"])
         HostelBed.objects.filter(room=room).update(is_active=False)
         return Response({"message": "Room removed!"})
+
+
+    def _outside_hostel(self, hostel, block_id, room_type_id):
+        """A room's block and room type are its own hostel's, or it says why not."""
+        if block_id and not HostelBlock.objects.filter(id=block_id, hostel=hostel).exists():
+            return self.refuse(f"That block is not in {hostel.name}.")
+        if room_type_id and not HostelRoomType.objects.filter(id=room_type_id, hostel=hostel).exists():
+            return self.refuse(f"That room type is not one of {hostel.name}'s.")
+        return None
 
 
 class HostelBedView(HostelBaseView):

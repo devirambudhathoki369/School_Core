@@ -24,16 +24,18 @@ class AttdLogsView(SecuredAPIView):
         school_id = request.query_params.get("school")
         device_id = request.query_params.get("device")
         role = request.query_params.get("role")
-        if school_id:
+        # The screen lists one kind of person at a time; the name comes from
+        # that person's row, so a request without a known role has nothing
+        # to name its punches by.
+        if school_id and role in (Roles.STUDENT, Roles.STAFF):
             q = Q(user__device__school_id=school_id)
             if device_id:
                 q &= Q(user__device_id=device_id)
 
-            _name_field = ""
             if role == Roles.STUDENT:
                 _name_field = "user__student"
                 q &= Q(user__student__isnull=False)
-            elif role == Roles.STAFF:
+            else:
                 _name_field = "user__staff"
                 q &= Q(user__staff__isnull=False)
 

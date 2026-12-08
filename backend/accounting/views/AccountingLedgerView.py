@@ -14,6 +14,7 @@ from main.views.BaseViews import SecuredAPIView
 #
 from ..models.AccountingLedger import AccountingLedger, AccountingLedgerBalance
 from ..serializers.AccountingLedgerSerializer import AccountingLedgerSerializer
+from .BaseViews import refusal
 
 RETURN_FIELDS = (
     "id",
@@ -78,18 +79,18 @@ class AccountingLedgerView(SecuredAPIView, AccountingLedgerBalanceQueryMixin):
         if s.is_valid():
             s.save()
             return Response({"message": "Accounting Ledger saved!"})
-        # else:
-        #     print(s.errors)
-        return self.RESPONSE__INVALID_REQUEST
+        return refusal(s)
 
     def put(self, request):
         id = request.data.get("id")
         school_id = request.data.get("school")
         if id and school_id:
-            item = AccountingLedger.objects.get(id=id, school=school_id)
-            if item:
-                s = AccountingLedgerSerializer(item, request.data, partial=True)
-                if s.is_valid():
-                    s.save()
-                    return Response({"message": "Update completed!"})
+            item = AccountingLedger.objects.filter(id=id, school=school_id).first()
+            if item is None:
+                return self.RESPONSE__NOT_FOUND
+            s = AccountingLedgerSerializer(item, request.data, partial=True)
+            if s.is_valid():
+                s.save()
+                return Response({"message": "Update completed!"})
+            return refusal(s)
         return self.RESPONSE__INVALID_REQUEST

@@ -26,14 +26,15 @@ class UndoAEYCloseView(SecuredAPIView):
         return self.RESPONSE__INVALID_REQUEST
 
     def post(self, request):
-        school_id = request.data.pop("school")
-        closed_economic_year_id = request.data.pop("closed_economic_year")
+        school_id = request.data.get("school")
+        closed_economic_year_id = request.data.get("closed_economic_year")
         if school_id and closed_economic_year_id:
+            # the year and the school it is undone for must be the same one
             closed_ey = AccountingEconomicYear.objects.filter(
-                id=closed_economic_year_id, closed=True
+                id=closed_economic_year_id, school=school_id, closed=True
             ).first()
             next_ey = AccountingEconomicYear.objects.filter(
-                previous_ey=closed_economic_year_id
+                previous_ey=closed_economic_year_id, school=school_id
             ).first()
             if closed_ey and next_ey:
                 updated_at = timezone.now()

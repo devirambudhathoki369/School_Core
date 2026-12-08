@@ -17,6 +17,24 @@ from ..methods.getAccountant import getAccountant
 from main.methods import idempotency as idem
 
 
+def refusal(serializer):
+    """A 400 that says which rule the voucher broke, e.g. that its debits and
+    credits differ, instead of a bare "Invalid request!"."""
+    errors = serializer.errors
+    message = "Invalid request!"
+    for value in errors.values() if isinstance(errors, dict) else [errors]:
+        while isinstance(value, (list, tuple)) and value:
+            value = value[0]
+        if isinstance(value, dict) and value:
+            value = next(iter(value.values()))
+            while isinstance(value, (list, tuple)) and value:
+                value = value[0]
+        if isinstance(value, str) and value:
+            message = value
+            break
+    return Response({"message": message, "errors": errors}, status=status.HTTP_400_BAD_REQUEST)
+
+
 class EntryCursorPagination(CursorPagination):
     page_size = 10
     ordering = "-id"
@@ -262,7 +280,7 @@ class BaseEntryView:
             )
         # invalid payload — free the lock so a corrected retry isn't blocked
         idem.release(guard_key)
-        return self.RESPONSE__INVALID_REQUEST
+        return refusal(s)
 
     def put(self, request):
         if "delete_reason" in request.data:
@@ -279,14 +297,15 @@ class BaseEntryView:
                 if self._isClosedYear(entry.economic_year_id):
                     return self.RESPONSE__CLOSED_YEAR
                 s = self.EntrySerializer(entry, request.data, partial=True)
-                if s.is_valid():
-                    ins = s.save(entry_type_id=self.ID)
-                    return Response(
-                        {
-                            "message": f"{self.Name} updated!",
-                            "entry": self.getVoucher(ins.id),
-                        }
-                    )
+                if not s.is_valid():
+                    return refusal(s)
+                ins = s.save(entry_type_id=self.ID)
+                return Response(
+                    {
+                        "message": f"{self.Name} updated!",
+                        "entry": self.getVoucher(ins.id),
+                    }
+                )
         return self.RESPONSE__INVALID_REQUEST
 
     def _delete(self, request):

@@ -58,6 +58,25 @@ class HostelBaseView(SecuredAPIView):
 
     authentication_classes = HOSTEL_AUTH
 
+    @property
+    def scoped_fields(self):
+        # Every hostel record a request names must be the caller's school's,
+        # checked once for every handler (SecuredAPIView.enforce_named_records_
+        # scope). Several handlers wrote a client's room, bed, block, room type
+        # or hostel id as it came: a room could take another school's room
+        # type, and clearing a meal deleted another school's menu.
+        from main.models.FiscalYears import AcademicYear
+        from ..models.Hostel import Hostel, HostelBed, HostelBlock, HostelRoom, HostelRoomType
+
+        return {
+            "hostel": (Hostel, "school"),
+            "room": (HostelRoom, "hostel__school"),
+            "bed": (HostelBed, "room__hostel__school"),
+            "block": (HostelBlock, "hostel__school"),
+            "room_type": (HostelRoomType, "hostel__school"),
+            "academic_year": (AcademicYear, "school"),
+        }
+
     RESPONSE__MODULE_OFF = Response(
         {
             "message": "The hostel module is not enabled for this school. "
@@ -115,6 +134,15 @@ class HostelBaseView(SecuredAPIView):
             return int(value)
         except (TypeError, ValueError):
             return None
+
+    def refuse(self, message):
+        return Response({"message": message}, status=status.HTTP_400_BAD_REQUEST)
+
+    def bed_outside(self, bed_id, room):
+        """True when a bed is named and is not one of this room's live beds."""
+        from ..models.Hostel import HostelBed
+
+        return bool(bed_id) and not HostelBed.objects.filter(id=bed_id, room=room, is_active=True).exists()
 
     def decimal_or_zero(self, value):
         from decimal import Decimal, InvalidOperation

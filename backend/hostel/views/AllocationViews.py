@@ -168,6 +168,8 @@ class HostelAllocationView(HostelBaseView):
 
         defaults = self._terms(data, room)
         explicit_bed = self.int_or_none(data.get("bed"))
+        if self.bed_outside(explicit_bed, room):
+            return self.refuse(f"That bed is not in room {room.room_no}.")
         admitted, skipped = [], []
 
         for student_id in student_ids:
@@ -338,6 +340,8 @@ class HostelTransferView(HostelBaseView):
             return Response({"message": f"Room {room.room_no} is full."}, status=400)
 
         bed_id = self.int_or_none(data.get("bed"))
+        if self.bed_outside(bed_id, room):
+            return self.refuse(f"That bed is not in room {room.room_no}.")
         if bed_id:
             clash = HostelAllocation.objects.filter(
                 bed_id=bed_id, status=ALLOC_ACTIVE, is_active=True
