@@ -40,6 +40,7 @@ from main.models.FiscalYears import EconomicYear
 from main.models.SchoolAdmin import SchoolAdmin
 from main.models.Staff import Staff
 from main.views.BaseViews import SecuredAPIView
+from main.views.errors import not_a_date
 
 from ..auth import CanteenUserTokenAuthentication
 from ..constants import PAGES
@@ -94,9 +95,8 @@ class CanteenBaseView(SecuredAPIView):
         # when the query or the row reaches the Nepali date field. Anything being
         # written has rolled back by now; say what is wrong instead of a 500.
         if isinstance(exc, ValidationError):
-            message = exc.messages[0] if exc.messages else "That was not understood."
-            if "Nepali date" in message:
-                message = f"{message.split(' is not')[0].strip(chr(34))} is not a real date on the Nepali calendar."
+            # the date field's own words, the same on every screen
+            message = not_a_date(exc) or (exc.messages[0] if exc.messages else "That was not understood.")
             return Response({"message": message}, status=status.HTTP_400_BAD_REQUEST)
         return super().handle_exception(exc)
 

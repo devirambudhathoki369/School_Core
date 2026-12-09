@@ -15,6 +15,8 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
+from customs.NepaliDateField import NOT_A_DATE
+
 logger = logging.getLogger("django.request")
 
 REFUSED_BY_THE_DATABASE = (
@@ -40,5 +42,19 @@ def api_exception_handler(exc, context):
         return Response({"message": REFUSED_BY_THE_DATABASE}, status=status.HTTP_409_CONFLICT)
     if isinstance(exc, FROM_THE_REQUEST):
         logger.error("Bad request reached %s", view, exc_info=exc)
-        return Response({"message": "Invalid request!"}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"message": not_a_date(exc) or "Invalid request!"}, status=status.HTTP_400_BAD_REQUEST)
+    return None
+
+
+def not_a_date(exc):
+    """The date field's own words when `exc` is a date that does not exist.
+
+    Only that error's message is passed on: other validation errors raised
+    while saving can name internals, and keep the plain answer.
+    """
+    if not isinstance(exc, ValidationError) or hasattr(exc, "error_dict"):
+        return None
+    for error in exc.error_list:
+        if error.code == NOT_A_DATE:
+            return error.messages[0]
     return None

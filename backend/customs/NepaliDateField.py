@@ -2,6 +2,12 @@ from django.db.models import CharField
 import nepali_datetime
 from django.core.exceptions import ValidationError
 
+# The code of the error a date that is not a day of the Nepali calendar raises
+# (2083-08-30 when Mangsir 2083 has 29 days). Its message is written for the
+# person who typed the date, so the API answers with it
+# (main/views/errors.api_exception_handler).
+NOT_A_DATE = "not_a_nepali_date"
+
 
 class NepaliDateField(CharField):
     def __init__(self, *args, **kwargs):
@@ -21,13 +27,22 @@ class NepaliDateField(CharField):
             or isinstance(value, int)
         ):
             return value
+        # what was typed, as the message repeats it: a date is 10 characters
+        shown = str(value)[:20]
         try:
             year, month, day = map(int, value.split("-"))
+        except (ValueError, TypeError, AttributeError):
+            raise ValidationError(
+                f'"{shown}" is not a date: write it as YYYY-MM-DD.', code=NOT_A_DATE
+            )
+        try:
             return nepali_datetime.date(year, month, day)
         except ValueError as e:
-            raise ValidationError(f'"{value}" is not a valid Nepali date: {e}')
-        except TypeError:
-            raise ValidationError(f'"{value}" must be a string in YYYY-MM-DD format.')
+            # the library says which part is out of range: 'day must be in 1..29'
+            reason = e.args[0] if e.args and isinstance(e.args[0], str) else "no such day"
+            raise ValidationError(
+                f"{shown} is not a day in the Nepali calendar ({reason}).", code=NOT_A_DATE
+            )
 
     def _empty_value(self):
         # store NULL for nullable date columns, "" otherwise (column is NOT NULL)

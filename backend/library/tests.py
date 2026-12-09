@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -152,3 +153,20 @@ class LendingDeskBoundaryTests(AuditSchoolWithStudent, TestCase):
         self.assertEqual(done.status_code, 200, done.content)
         loan.refresh_from_db()
         self.assertEqual((loan.due_date, loan.book_id, loan.issued_date), ("2083-05-20", self.own_copy.id, "2083-05-01"))
+
+    def test_a_renewal_to_a_day_that_does_not_exist_says_so(self):
+        loan = BookIssue.objects.create(
+            school=self.school, student=self.student, book=self.own_copy,
+            issued_date="2083-08-01", due_date="2083-08-10",
+        )
+        # Mangsir 2083 has 29 days. The request gets a savepoint of its own: a
+        # save that raises marks the test's enclosing transaction for rollback,
+        # which a real request (autocommit) does not have.
+        with transaction.atomic():
+            done = self.client.put("/library/books/issue", {
+                "action": "renew", "id": loan.id, "school": self.school.id, "due_date": "2083-08-30",
+            }, format="json")
+        self.assertEqual(done.status_code, 400, done.content)
+        self.assertIn("2083-08-30 is not a day in the Nepali calendar", done.data["message"])
+        loan.refresh_from_db()
+        self.assertEqual(loan.due_date, "2083-08-10")

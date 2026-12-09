@@ -1109,7 +1109,7 @@ class ImpossibleDateTests(BillingFixture, TestCase):
     def test_a_date_that_does_not_exist_is_a_plain_refusal(self):
         res = self.call("get", "/canteen/reports", type="transactions", **{"from": "2083-08-01", "to": "2083-08-30"})
         self.assertEqual(res.status_code, 400)
-        self.assertEqual(res.json()["message"], "2083-08-30 is not a real date on the Nepali calendar.")
+        self.assertEqual(res.json()["message"], "2083-08-30 is not a day in the Nepali calendar (day must be in 1..29).")
         paid = self.call("post", "/canteen/accounts", {
             "action": "topup", "buyer_type": BUYER_STUDENT, "buyer": self.student.id, "amount": "100", "date": "2083-08-30",
         })
