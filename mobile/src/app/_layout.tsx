@@ -17,13 +17,14 @@ import { useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 
 import { AccountsProvider, useAccounts } from '@/accounts/store';
-import { ApiError, APP_VERSION, updateRequired } from '@/api/client';
+import { ApiError, APP_VERSION, schoolLapsed, updateRequired } from '@/api/client';
 import { LockProvider, useLock } from '@/lock/store';
 import { QueueRunner } from '@/offline/QueueRunner';
 import { PushRunner, PushTaps } from '@/push/PushRunner';
 import { LockScreen } from '@/screens/LockScreen';
-import { Mark } from '@/ui/Mark';
+import { SchoolLapsed } from '@/screens/SchoolLapsed';
 import { UpdateRequired } from '@/screens/UpdateRequired';
+import { Mark } from '@/ui/Mark';
 import { usePalette } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -73,12 +74,18 @@ export default function RootLayout() {
 
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const c = usePalette();
-  const { ready, active, adding } = useAccounts();
+  const { ready, active, adding, accounts, switchTo, signOut } = useAccounts();
   const lock = useLock();
   const [update, setUpdate] = useState<string | null>(null);
+  // the accounts whose school's subscription has run out, with the server's words
+  const [lapsed, setLapsed] = useState<Record<string, string>>({});
   const shown = fontsReady && ready && lock.ready;
 
   useEffect(() => updateRequired.listen(setUpdate), []);
+  useEffect(
+    () => schoolLapsed.listen(({ accountId, message }) => setLapsed((now) => ({ ...now, [accountId]: message }))),
+    [],
+  );
   useEffect(() => {
     if (shown) SplashScreen.hideAsync();
   }, [shown]);
@@ -91,12 +98,19 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const inApp = !!active && !adding && !needsSetup;
   const role = active?.role;
   const locked = !!active && lock.locked;
+  const lapsedMessage = inApp && active ? lapsed[active.id] : undefined;
+  const forgetLapse = (id: string) =>
+    setLapsed((now) => {
+      const { [id]: _gone, ...rest } = now;
+      return rest;
+    });
 
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <StatusBar style="light" />
-      {/* While locked, screen readers must not reach the records under the lock. */}
-      <View style={{ flex: 1 }} aria-hidden={locked}>
+      {/* While locked, or while the school is closed, screen readers must not
+          reach the records underneath. */}
+      <View style={{ flex: 1 }} aria-hidden={locked || !!lapsedMessage}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.page } }}>
           <Stack.Screen name="index" />
           <Stack.Protected guard={welcome} redirectTo="/">
@@ -119,6 +133,26 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           </Stack.Protected>
         </Stack>
       </View>
+      {lapsedMessage && active ? (
+        <View style={StyleSheet.absoluteFill} aria-hidden={locked}>
+          <SchoolLapsed
+            account={active}
+            message={lapsedMessage}
+            others={accounts.filter((a) => a.id !== active.id)}
+            onRetry={() => {
+              forgetLapse(active.id);
+              // ask again: a renewed school answers, a lapsed one puts this back
+              void queryClient.invalidateQueries({ queryKey: [active.id] });
+            }}
+            onSwitch={switchTo}
+            onSignOut={async () => {
+              const id = active.id;
+              await signOut(id);
+              forgetLapse(id);
+            }}
+          />
+        </View>
+      ) : null}
       {Platform.OS !== 'web' ? <PushTaps /> : null}
       {locked ? (
         <View style={StyleSheet.absoluteFill}>

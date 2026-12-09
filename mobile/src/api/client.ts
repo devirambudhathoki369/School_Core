@@ -54,6 +54,9 @@ function signal<T>() {
 export const updateRequired = signal<string>();
 /** The server ended an account's session; the id is the session id. */
 export const accountEnded = signal<string>();
+/** An account's school let its SchoolCore subscription run out (403
+ *  `school_lapsed`). The session is kept: it works again once the school renews. */
+export const schoolLapsed = signal<{ accountId: string; message: string }>();
 
 // --- requests ---------------------------------------------------------------
 export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -171,6 +174,9 @@ export async function api<T>(accountId: string, path: string, options: Omit<Opti
   try {
     return await request<T>(path, { ...options, token });
   } catch (error) {
+    if (error instanceof ApiError && error.code === 'school_lapsed') {
+      schoolLapsed.emit({ accountId, message: error.message });
+    }
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
     const fresh = await accessToken(accountId, true);
     try {

@@ -32,11 +32,16 @@ logger = logging.getLogger(__name__)
 
 
 def licence_summaries(schools):
-    """{school_id: {"managed", "plan_name", "licence_state", "trial"}} for the
-    school list and form: on a subscription or not, which plan, where it stands."""
+    """{school_id: {"managed", "plan_name", "licence_state", "trial",
+    "licence_ends", "licence_locks"}} for the school list and form: on a
+    subscription or not, which plan, where it stands, and (BS) the last day it
+    covers and the last day the school still works. The provider's dashboard
+    counts renewals from these, so a trial's no-grace lock and a renewal
+    already booked are told the same way the school itself is told."""
     from collections import defaultdict
 
     from licensing.models import Subscription
+    from licensing.services import dates
     from licensing.services.licence import licence_of
 
     ids = [school["id"] for school in schools]
@@ -52,6 +57,8 @@ def licence_summaries(schools):
             "plan_name": (licence.plan.name if licence.plan else "Custom") if mine else None,
             "licence_state": licence.state,
             "trial": licence.trial,
+            "licence_ends": dates.to_bs(licence.ends_on) if licence.ends_on else None,
+            "licence_locks": dates.to_bs(licence.locks_on) if licence.locks_on else None,
         }
     return out
 

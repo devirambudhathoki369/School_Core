@@ -58,16 +58,6 @@ const FACILITIES = [
 
 const BS_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** The same BS day one month on ("2083-12-20" → "2084-01-20"). Dates are
- *  zero-padded strings, so they order correctly as text. */
-function monthAfter(bs) {
-    const m = BS_DATE.exec(bs || "");
-    if (!m) return null;
-    let [y, mo] = [Number(m[1]), Number(m[2]) + 1];
-    if (mo > 12) { mo = 1; y += 1; }
-    return `${y}-${String(mo).padStart(2, "0")}-${m[3]}`;
-}
-
 function greeting(hour) {
     if (hour < 12) return "Good morning";
     if (hour < 17) return "Good afternoon";
@@ -118,6 +108,13 @@ function RankedBars({ id, title, sub, rows, total }) {
     );
 }
 
+/** What a renewals row says about one school, from its licence (licensing/services/licence.py). */
+function renewalNote(s) {
+    if (s.licence_state === "expired") return `Closed · its licence ended ${bsDateLong(s.licence_ends)}`;
+    if (s.licence_state === "grace") return `Renewal date passed · works until ${bsDateLong(s.licence_locks)}`;
+    return `${s.trial ? "Trial ends" : "Renews"} · ${bsDateLong(s.licence_ends)}`;
+}
+
 /** Licences whose renewal date has passed, then those due within a month. */
 function Renewals({ lapsed, dueSoon }) {
     const rows = [
@@ -151,9 +148,7 @@ function Renewals({ lapsed, dueSoon }) {
                             </span>
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-[0.875rem] font-semibold leading-5 text-[var(--ink-900)]" title={s.name}>{s.name}</p>
-                                <p className="text-[0.8125rem] leading-5 text-[var(--ink-600)]">
-                                    {s.state === "lapsed" ? "Renewal date passed" : "Renews"} · {bsDateLong(s.renew_date)}
-                                </p>
+                                <p className="text-[0.8125rem] leading-5 text-[var(--ink-600)]">{renewalNote(s)}</p>
                             </div>
                         </li>
                     ))}
@@ -181,18 +176,19 @@ function SuperAdminDashboard() {
     const facts = useMemo(() => {
         if (!schools) return null;
         const live = schools.filter((s) => !s.test_account);
-        const valid = live.filter((s) => BS_DATE.test(s.renew_date || ""));
-        const horizon = monthAfter(today);
-        const lapsed = today ? valid.filter((s) => s.renew_date < today).sort((a, b) => a.renew_date.localeCompare(b.renew_date)) : [];
-        const dueSoon = today && horizon
-            ? valid.filter((s) => s.renew_date >= today && s.renew_date <= horizon).sort((a, b) => a.renew_date.localeCompare(b.renew_date))
-            : [];
+        // Each school's licence as the server judges it, not its renew date:
+        // a trial has no grace days, and a renewal already booked counts.
+        const byEnd = (a, b) => (a.licence_ends || "").localeCompare(b.licence_ends || "");
+        const dated = live.filter((s) => BS_DATE.test(s.licence_ends || ""));
+        const lapsed = dated.filter((s) => s.licence_state === "grace" || s.licence_state === "expired").sort(byEnd);
+        const dueSoon = dated.filter((s) => s.licence_state === "near").sort(byEnd);
+        const closed = lapsed.filter((s) => s.licence_state === "expired").length;
         const facilities = FACILITIES
             .map(({ flag, label }) => ({ key: flag, label, n: live.filter((s) => s[flag]).length }))
             .sort((a, b) => b.n - a.n);
         const onApp = live.filter((s) => s.uses_mobile_app).length;
-        return { live, tests: schools.length - live.length, lapsed, dueSoon, facilities, onApp };
-    }, [schools, today]);
+        return { live, tests: schools.length - live.length, lapsed, closed, dueSoon, facilities, onApp };
+    }, [schools]);
 
     if (!facts) {
         return (
@@ -205,7 +201,7 @@ function SuperAdminDashboard() {
         );
     }
 
-    const { live, tests, lapsed, dueSoon, facilities, onApp } = facts;
+    const { live, tests, lapsed, closed, dueSoon, facilities, onApp } = facts;
     const nextDue = dueSoon[0];
     return (
         <div className="app-dash mb-5 flex flex-col gap-y-4">
@@ -228,13 +224,15 @@ function SuperAdminDashboard() {
                 <Tile label="Renewing within a month" Icon={CalendarDaysIcon}>
                     <span className="app-kpi-value text-[1.75rem] leading-9">{dueSoon.length}</span>
                     <span className="app-kpi-sub mt-auto truncate text-[0.8125rem] leading-5" title={nextDue?.name}>
-                        {nextDue ? `Next: ${nextDue.name}, ${bsDateLong(nextDue.renew_date)}` : "None due"}
+                        {nextDue ? `Next: ${nextDue.name}, ${bsDateLong(nextDue.licence_ends)}` : "None due"}
                     </span>
                 </Tile>
                 <Tile label="Renewal date passed" Icon={ExclamationTriangleIcon}>
                     <span className="app-kpi-value text-[1.75rem] leading-9">{lapsed.length}</span>
                     <span className={`app-kpi-sub mt-auto text-[0.8125rem] leading-5 ${lapsed.length ? "!text-[var(--st-bad-ink)]" : ""}`}>
-                        {lapsed.length ? "Each closes 15 days after its date unless renewed" : "Every licence is current"}
+                        {lapsed.length
+                            ? `${closed} closed, ${lapsed.length - closed} in their grace days`
+                            : "Every licence is current"}
                     </span>
                 </Tile>
                 <Tile label="On the mobile app" Icon={DevicePhoneMobileIcon}>
