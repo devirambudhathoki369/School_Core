@@ -5,6 +5,7 @@ add nobody until it is back under."""
 
 from django.db.models import Count
 from rest_framework import status
+from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 
 from main.models.Staff import Staff
@@ -69,3 +70,46 @@ def refuse_over_limit(school_ids, kind, adding):
                 status=status.HTTP_403_FORBIDDEN,
             )
     return None
+
+
+class PlanLimitReached(APIException):
+    """The same 403 as refuse_over_limit, raised from deep inside an update."""
+
+    status_code = status.HTTP_403_FORBIDDEN
+    default_code = "plan_limit"
+
+    def __init__(self, message, kind):
+        # the body as it is, like refuse_over_limit's
+        self.detail = {"message": message, "code": "plan_limit", "limit": kind}
+
+
+def counts(record, changes=None):
+    """Does this Student or Staff row count towards the plan, once `changes`
+    ({field: new value}, a serializer's validated data) are made?"""
+    changes = changes or {}
+    in_post = STUDENT_RUNNING if isinstance(record, Student) else STAFF_EMPLOYED
+    active = changes.get("is_active", record.is_active)
+    state = changes.get("status", record.status)
+    try:
+        state = int(state)
+    except (TypeError, ValueError):
+        return False
+    return bool(active) and state == in_post
+
+
+def refuse_rejoining(record, changes, school_id):
+    """
+    Raise PlanLimitReached when an update would bring someone back into the
+    count -- a dropped-out student set running again, departed staff employed
+    again, a record switched back on -- and the plan has no room for them.
+
+    Only adding was checked, so a school at its limit could switch people off,
+    add new ones, then switch the first ones back on and end up over it.
+    Someone already counted, or staying out of the count, is never refused.
+    """
+    if counts(record) or not counts(record, changes):
+        return
+    kind = "students" if isinstance(record, Student) else "staff"
+    message = room_message(school_id, kind, 1)
+    if message:
+        raise PlanLimitReached(message, kind)

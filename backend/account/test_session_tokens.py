@@ -5,6 +5,7 @@ from rest_framework.test import APIClient
 from account.auth.AuthToken import AdminAuthToken, hashlib
 from account.auth.context import users_context
 from account.models import AdminAccount
+from account.test_standing import school_for
 
 
 class HashedSessionTokenTests(TestCase):
@@ -12,6 +13,7 @@ class HashedSessionTokenTests(TestCase):
         # A request leaves its account in the context for the next request to clear.
         self.addCleanup(users_context.set, None)
         self.account = AdminAccount.objects.create_user(username="admin-token", password="Schoo1@core")
+        school_for(self.account)
 
     def stored(self):
         with connection.cursor() as cursor:

@@ -387,6 +387,63 @@ class EnforcementTests(LicensingCase):
         allowed = admin.post("/api/students", {"class_info": klass.id, "students": [{}]}, format="json")
         self.assertNotEqual(allowed.status_code, 403)
 
+    def test_switching_people_back_on_is_held_to_the_plan(self):
+        """Off, add others, back on: the way past the limit the review found."""
+        school = self.school("rejoin")
+        year = AcademicYear.objects.create(school=school, name="2083", start_date="2083-01-01", end_date="2083-12-30")
+        klass = ClassInfo.objects.create(school=school, academic_year=year, education_level=2, grade=4)
+        small = Plan.objects.create(code="tiny2", name="Tiny", max_students=1, max_staff=1)
+        PlanPrice.objects.create(plan=small, months=12, amount=100)
+        self.subscribe(school, small)
+
+        def student(name, status):
+            return Student.objects.create(
+                first_name=name, last_name="Pun", birth_date="2070-01-01", gender=2, location="Dang",
+                class_info=klass, academic_year=year, status=status,
+                guardian_info=StudentGuardianInfo.objects.create(father_name="F", mother_name="M", guardian_contact="9800000000"),
+            )
+
+        Student.objects.filter(class_info=klass).delete()
+        student("Kept", 1)
+        dropped = student("Dropped", 3)
+        admin = self.admin(school)
+        # running again: refused while the one place is taken
+        refused = admin.put("/api/students", {"id": dropped.id, "school": school.id, "status": 1}, format="json")
+        self.assertEqual(refused.status_code, 403, refused.content)
+        self.assertEqual(refused.json()["code"], "plan_limit")
+        dropped.refresh_from_db()
+        self.assertEqual(dropped.status, 3)
+        # other edits to someone outside the count are not refused
+        self.assertEqual(
+            admin.put("/api/students", {"id": dropped.id, "school": school.id, "location": "Rolpa"}, format="json").status_code,
+            200,
+        )
+        # promoting dropped-out students back to running is the same thing
+        promoted = admin.put("/api/students", {
+            "school": school.id, "students": [dropped.id], "from": klass.id, "to": klass.id,
+            "from_status": 3, "to_status": 1,
+        }, format="json")
+        self.assertEqual(promoted.status_code, 403, promoted.content)
+        dropped.refresh_from_db()
+        self.assertEqual(dropped.status, 3)
+        # with room again it goes through
+        Plan.objects.filter(pk=small.pk).update(max_students=2)
+        cache.clear()
+        allowed = admin.put("/api/students", {"id": dropped.id, "school": school.id, "status": 1}, format="json")
+        self.assertEqual(allowed.status_code, 200, allowed.content)
+
+        # staff: departed, then employed again
+        role = StaffRole.objects.create(role="Teacher")
+        Staff.objects.create(school=school, role=role, first_name="On", last_name="Duty",
+                             primary_contact="9800000000", location="Test")
+        gone = Staff.objects.create(school=school, role=role, first_name="Gone", last_name="Away", status=2,
+                                    primary_contact="9800000000", location="Test")
+        back = admin.put("/api/staffs", {"id": gone.id, "school": school.id, "status": 1}, format="json")
+        self.assertEqual(back.status_code, 403, back.content)
+        self.assertEqual(back.json()["limit"], "staff")
+        gone.refresh_from_db()
+        self.assertEqual(gone.status, 2)
+
     def test_the_mobile_app_follows_the_grant_and_the_licence(self):
         from mobileapi.auth import school_takes_app
         from mobileapi.errors import MobileError

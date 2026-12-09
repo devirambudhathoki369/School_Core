@@ -3,6 +3,7 @@ from rest_framework.test import APIClient
 
 from account.auth.AuthToken import AdminAuthToken
 from account.models import AdminAccount
+from account.test_standing import school_for
 from account.passwords import password_problem
 from account.auth.context import users_context
 
@@ -27,6 +28,7 @@ class ServerRefusesWeakPasswordsTests(TestCase):
 
     def test_changing_a_password_by_the_api(self):
         account = AdminAccount.objects.create_user(username="admin-rule", password="Schoo1@core")
+        school_for(account)
         client = APIClient()
         client.credentials(HTTP_AUTHORIZATION=f"IGNITE {AdminAuthToken.objects.create(user=account).key}")
         body = {"role": "admin", "user": account.id, "password": "a", "confirm_password": "a", "current_password": "Schoo1@core"}

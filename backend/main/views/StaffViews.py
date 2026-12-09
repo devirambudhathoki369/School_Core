@@ -22,7 +22,7 @@ from account.auth.UserRole import UserRoles
 
 #
 from .BaseViews import SecuredAPIView, caller_school_ids
-from licensing.services.limits import refuse_over_limit
+from licensing.services.limits import refuse_over_limit, refuse_rejoining
 from ..methods.removeImages import clearImages, requestedRemovals
 from ..models.Staff import StaffRole, Staff
 from ..serializers.StaffSerializer import (
@@ -58,7 +58,12 @@ class StaffView(SecuredAPIView):
         """
         if getattr(request, "user_role", None) != UserRoles.ROLE_STAFF:
             return
-        if any(key == "account" or key.startswith("account[") for key in request.data):
+        # "account.username" too: DRF reads a multipart form's dotted keys
+        # into the nested account (rest_framework.utils.html.parse_html_dict)
+        if any(
+            key == "account" or key.startswith(("account[", "account."))
+            for key in request.data
+        ):
             raise PermissionDenied("Only the school admin can manage staff logins.")
         if "permissions" in request.data:
             security_logger.warning(
@@ -184,12 +189,16 @@ class StaffView(SecuredAPIView):
         school_id = self.formToJsonData(school_id)
         if not staff_id or not school_id:
             return False
-        staff = Staff.objects.get(id=staff_id, school__id=school_id)
+        # filter, not get: an id that is not this school's was a 500
+        staff = Staff.objects.filter(id=staff_id, school__id=school_id).first()
         if staff:
             s = self.getSerializer(staff, data)
             if not s:
                 s = StaffSerializer(staff, data=data, partial=True)
             if s.is_valid():
+                if isinstance(s, StaffSerializer):
+                    # employed again, or switched back on: the plan's size
+                    refuse_rejoining(staff, s.validated_data, staff.school_id)
                 return s.save()
             else:
                 # print(s.errors)

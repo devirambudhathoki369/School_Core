@@ -14,7 +14,10 @@ from drf_yasg.utils import swagger_auto_schema
 from datetime import timedelta
 
 #
-from main.views.BaseViews import SecuredAPIView
+# the one helper, so these screens see the same schools as every other
+# (only records still at school: account/auth/standing.py)
+from main.views.BaseViews import SecuredAPIView, caller_school_ids
+from .auth.standing import NOT_AT_SCHOOL, SCHOOL_ROLES, in_standing
 from .passwords import password_problem, require_current_password
 from .throttles import AuthIPThrottle, RegistrationIPThrottle, reserve_otp_send
 from rest_framework.exceptions import APIException
@@ -385,7 +388,10 @@ class LoginView(APIView):
 
     def refuse_signin(self, user):
         """Why this account, with the right password, may still not sign in —
-        or None. Only the canteen asks anything here."""
+        or None. An admin, staff member or student no longer at the school
+        (auth/standing.py) is told so; the canteen has its own reasons."""
+        if self.role in SCHOOL_ROLES and not in_standing(self.role, user.pk):
+            return NOT_AT_SCHOOL
         return None
 
 
@@ -524,8 +530,9 @@ class ObtainView(APIView):
 
     def refuse_session(self, account):
         """True when this session's account may no longer use the portal, so it
-        is answered as signed out. Only the canteen asks anything here."""
-        return False
+        is answered as signed out: an admin, staff member or student no longer
+        at the school (auth/standing.py). The canteen has its own rule."""
+        return self.role in SCHOOL_ROLES and not in_standing(self.role, account.pk)
 
 
 class SuperAdminObtainView(ObtainView):
@@ -805,26 +812,6 @@ class OTPView(APIView, BaseOTP):
         return Response(
             {"message": "Invalid request!"}, status=status.HTTP_400_BAD_REQUEST
         )
-
-
-def caller_school_ids(request):
-    """
-    Schools the signed-in admin/staff account belongs to; None for a
-    superadmin, who is not bound to any one school.
-    """
-    if isinstance(request.auth, AdminAuthToken):
-        return set(
-            SchoolAdmin.objects.filter(account_id=request.user.pk).values_list(
-                "id", flat=True
-            )
-        )
-    if isinstance(request.auth, StaffAuthToken):
-        return set(
-            Staff.objects.filter(account_id=request.user.pk).values_list(
-                "school_id", flat=True
-            )
-        )
-    return None
 
 
 class PasswordChangeView(SecuredAPIView):

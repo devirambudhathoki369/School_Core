@@ -436,8 +436,13 @@ class AccountingCloseTests(PayrollSchool, TestCase):
         )
 
     def close_books(self):
+        from accounting.models.AccountingLedger import AccountingLedger
+
+        # the year's result closes into the school's own retained earnings
+        retained = AccountingLedger.objects.create(name="Retained earning", ledger_group=24, school=self.school)
         return self.client.post("/accounting/economic_year/closing", {
             "school": self.school.id, "id": self.books.id,
+            "selected_retained_earning_ledger": retained.id,
             "new_accounting_economic_year": {
                 "name": "AFY 2083/84", "start_date": "2083-04-01", "end_date": "2084-03-31",
             },

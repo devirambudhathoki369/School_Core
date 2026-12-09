@@ -20,6 +20,7 @@ from ..models.Subject import Subject
 from ..models.Staff import Staff
 from ..models.FiscalYears import AcademicYear
 from ..serializers.ClassPeriodSerializer import ClassPeriodSerializer
+from ..serializers.CourseSerializer import first_error
 from docs.api_docs.api.manage import CLASS_PERIOD_API
 
 
@@ -82,8 +83,13 @@ class ClassPeriodView(SecuredAPIView):
                 )
                 if period:
                     if detailed:
+                        school_id = (
+                            ClassInfo.objects.filter(id=class_info_id)
+                            .values_list("school_id", flat=True)
+                            .first()
+                        )
                         period = self.getDetails(
-                            period, subjects, teachers, staff_id, include_codes
+                            period, subjects, teachers, staff_id, include_codes, school_id
                         )
                     return Response(period)
                 else:
@@ -96,7 +102,7 @@ class ClassPeriodView(SecuredAPIView):
                 return Response({"data": subjects})
         return self.RESPONSE__INVALID_REQUEST
 
-    def getDetails(self, period, subject, teacher, staff_id, include_codes=False):
+    def getDetails(self, period, subject, teacher, staff_id, include_codes=False, school_id=None):
         Model, Field, DETAIL_FIELDS, data = None, None, ("id",), []
         if subject:
             Model, Field = Subject, "subjects"
@@ -129,9 +135,12 @@ class ClassPeriodView(SecuredAPIView):
             Model is either Staff or Subject depend on what is requested!
             """
             if subject_ids:
+                # Subject or Staff, of the class's own school only: an id saved
+                # before the serializer checked them must not read back
+                # another school's subject or person.
                 data = Model.objects.filter(
-                    id__in=subject_ids, is_active=True
-                )  # Subject or Staff
+                    id__in=subject_ids, is_active=True, school_id=school_id
+                )
                 if teacher:
                     # concat name!
                     data = data.annotate(
@@ -158,21 +167,24 @@ class ClassPeriodView(SecuredAPIView):
         if s.is_valid():
             s.save()
             return Response({"message": "Periods saved successfully!"})
-        # else:
-        #     print(s.errors)
-        return self.RESPONSE__INVALID_REQUEST
+        return Response({"message": first_error(s.errors)}, status=400)
 
     @swagger_auto_schema(**CLASS_PERIOD_API["put"], request_body=ClassPeriodSerializer)
     def put(self, request):
         id = request.data.pop("id", None)
         class_info_id = request.data.pop("class_info", None)
-        if id and class_info_id:
-            instance = ClassPeriod.objects.get(id=id, class_info=class_info_id)
-            if instance:
-                s = ClassPeriodSerializer(
-                    instance=instance, data=request.data, partial=True
-                )
-                if s.is_valid():
-                    s.save()
-                    return Response({"message": "Periods updated successfully!"})
+        if str(id or "").isdigit() and str(class_info_id or "").isdigit():
+            # filter, not get: an id that is not this class's was a 500
+            instance = ClassPeriod.objects.filter(
+                id=id, class_info=class_info_id
+            ).first()
+            if instance is None:
+                return self.RESPONSE__NOT_FOUND
+            s = ClassPeriodSerializer(
+                instance=instance, data=request.data, partial=True
+            )
+            if s.is_valid():
+                s.save()
+                return Response({"message": "Periods updated successfully!"})
+            return Response({"message": first_error(s.errors)}, status=400)
         return self.RESPONSE__INVALID_REQUEST

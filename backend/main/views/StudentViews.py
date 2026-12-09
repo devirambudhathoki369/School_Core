@@ -50,7 +50,7 @@ from ..serializers.StudentSerializer import (
     StudentSerializer,
 )
 from .BaseViews import SecuredAPIView, caller_school_ids, caller_student_id, is_student_request
-from licensing.services.limits import refuse_over_limit
+from licensing.services.limits import refuse_over_limit, refuse_rejoining, room_message, PlanLimitReached
 from .exams.ResultMigration import ResultMigrationMixin
 from ..methods.getStudentDetail import getClassDetails
 from ..constants.payment import TRANSPORTATION, OPENING_BALANCE, CARRY_FORWARD_OUT
@@ -353,7 +353,10 @@ class StudentsView(SecuredAPIView, ResultMigrationMixin):
         school_id = self.formToJsonData(school_id)
         if not student_id or not school_id:
             return False
-        std = Student.objects.get(id=student_id, class_info__school__id=school_id)
+        # filter, not get: an id that is not this school's was a 500
+        std = Student.objects.filter(
+            id=student_id, class_info__school__id=school_id
+        ).first()
         if std:
             serializer, completed = self.getSerializer(std, data)
             if serializer and completed:
@@ -361,6 +364,9 @@ class StudentsView(SecuredAPIView, ResultMigrationMixin):
             if not serializer and not completed:
                 serializer = StudentSerializer(std, data=data, partial=True)
             if serializer and serializer.is_valid() and not completed:
+                if isinstance(serializer, StudentSerializer):
+                    # running again, or switched back on: the plan's size
+                    refuse_rejoining(std, serializer.validated_data, std.class_info.school_id)
                 return serializer.save()
             # else:
             #     print(s.errors)
@@ -677,6 +683,18 @@ class StudentsView(SecuredAPIView, ResultMigrationMixin):
                 students = Student.objects.filter(
                     id__in=students, class_info=current_class, status=current_status
                 ).select_for_update()
+                # Dropped-out or passed-out students brought back as running
+                # count towards the plan again (licensing/services/limits.py).
+                if str(target_status) == str(RUNNING) and str(current_status) != str(RUNNING):
+                    rejoining = sum(1 for std in students if std.is_active)
+                    school_id = (
+                        ClassInfo.objects.filter(id=target_class)
+                        .values_list("school_id", flat=True)
+                        .first()
+                    )
+                    message = school_id and room_message(school_id, "students", rejoining)
+                    if message:
+                        raise PlanLimitReached(message, "students")
                 for std in students:
                     setattr(std, CLASS_FIELD, target_class)
                     setattr(std, STATUS_FIELD, target_status)

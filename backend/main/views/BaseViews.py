@@ -20,6 +20,8 @@ from account.auth.AuthToken import (
 )
 from ..models.ClassInfo import ClassInfo
 from account.throttles import AuthenticatedUserThrottle
+from account.auth.UserRole import UserRoles
+from account.auth.standing import records_in_standing, school_ids_in_standing
 from ..models.SchoolAdmin import SchoolAdmin
 from ..models.Staff import Staff
 from ..models.Student import Student
@@ -77,20 +79,13 @@ def caller_school_ids(request):
         return cached
     auth = getattr(request, "auth", None)
     user_pk = getattr(getattr(request, "user", None), "pk", None)
+    # only the records that still count (account/auth/standing.py)
     if isinstance(auth, AdminAuthToken):
-        ids = set(
-            SchoolAdmin.objects.filter(account_id=user_pk).values_list("id", flat=True)
-        )
+        ids = school_ids_in_standing(UserRoles.ROLE_ADMIN, user_pk)
     elif isinstance(auth, StaffAuthToken):
-        ids = set(
-            Staff.objects.filter(account_id=user_pk).values_list("school_id", flat=True)
-        )
+        ids = school_ids_in_standing(UserRoles.ROLE_STAFF, user_pk)
     elif isinstance(auth, StudentAuthToken):
-        ids = set(
-            Student.objects.filter(account_id=user_pk).values_list(
-                "class_info__school_id", flat=True
-            )
-        )
+        ids = school_ids_in_standing(UserRoles.ROLE_STUDENT, user_pk)
     else:
         ids = None
     request._caller_school_ids = ids
@@ -123,7 +118,7 @@ def caller_staff_permissions(request):
         return cached
     held = set()
     if isinstance(getattr(request, "auth", None), StaffAuthToken):
-        rows = Staff.objects.filter(account_id=request.user.pk).values_list(
+        rows = records_in_standing(UserRoles.ROLE_STAFF, request.user.pk).values_list(
             "permissions", flat=True
         )
         for permissions in rows:
@@ -535,6 +530,10 @@ class SecuredAPIView(APIView):
     def perform_authentication(self, request):
         authentications = []
         if len(self.authentication_classes) > 1:
+            # Why the token's own kind refused it ("no longer active at its
+            # school", "session expired"): every other kind only says it does
+            # not know the key, and that says nothing to the person.
+            reason = None
             for authenticator in self.get_authenticators():
                 try:
                     user_auth = authenticator.authenticate(request)
@@ -542,12 +541,11 @@ class SecuredAPIView(APIView):
                         authentications.append(user_auth)
                         setattr(request, "user_role", authenticator.role)
                         break
-                except AuthenticationFailed:
-                    # Handle failed authentication
-                    # For instance, you might want to continue, log an error, or raise an exception
-                    pass
+                except AuthenticationFailed as failed:
+                    if reason is None and str(failed.detail) != "Unauthorized.":
+                        reason = failed.detail
             if not authentications:
-                raise AuthenticationFailed("Authentication failed!")
+                raise AuthenticationFailed(reason or "Authentication failed!")
             # Optionally, you might want to set request.user and request.auth
             # to the results of the first successful authentication, as an example
             request.user, request.auth = authentications[0]

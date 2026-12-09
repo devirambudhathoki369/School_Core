@@ -9,6 +9,7 @@ from account.auth.Authentication import BaseTokenAuthentication, request_token
 from account.auth.AuthToken import AdminAuthToken
 from account.auth.context import users_context
 from account.models import AdminAccount
+from account.test_standing import school_for
 
 
 @override_settings(ENFORCE_ORIGIN_CHECK=True, CORS_ALLOWED_ORIGINS=['https://portal.example'], CSRF_TRUSTED_ORIGINS=[])
@@ -38,6 +39,7 @@ class AuthenticationRegressionTests(TestCase):
         self.addCleanup(cache.clear)
         self.addCleanup(users_context.set, None)
         self.account = AdminAccount.objects.create_user(username='secure-admin', password='Schoo1@core')
+        school_for(self.account)
         self.token = AdminAuthToken.issue(self.account).key
         self.client = APIClient()
         self.client.credentials(HTTP_AUTHORIZATION=f'IGNITE {self.token}')

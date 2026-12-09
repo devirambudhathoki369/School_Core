@@ -16,10 +16,8 @@ import logging
 import sentry_sdk
 
 #
-from main.models.Staff import Staff
-from main.models.Student import Student
-from main.models.SchoolAdmin import SchoolAdmin
 from .context import users_context
+from .standing import NOT_AT_SCHOOL, SCHOOL_ROLES, in_standing, records_in_standing
 
 COOKIE_NAME = "smsys"
 # Methods that change nothing; the cross-site check leaves them alone.
@@ -239,6 +237,19 @@ class BaseTokenAuthentication(BaseAuthentication):
         if token.is_expired:
             token.delete()
             raise exceptions.AuthenticationFailed(_("Session expired. Please sign in again."))
+        # Still part of the school (standing.py)? A departed staff member's or
+        # a dropped-out student's sessions end here, on whichever request comes
+        # first: every one of the account's sessions, on every device, so none
+        # comes back if the record is later switched on again. They sign in
+        # afresh then.
+        if self.role in SCHOOL_ROLES and not in_standing(self.role, token.user.pk):
+            logger.warning(
+                "session refused: %s account %s is no longer at its school",
+                self.role,
+                getattr(token.user, "username", "?"),
+            )
+            model.objects.filter(user=token.user).delete()
+            raise exceptions.AuthenticationFailed(NOT_AT_SCHOOL)
         #
         # the token row itself travels as `request.auth`, so a view can tell
         # WHICH of the user's devices is making the call (see the device-token
@@ -310,19 +321,20 @@ class BaseTokenAuthentication(BaseAuthentication):
             school_id = int(school_id)
         except (TypeError, ValueError, OverflowError):
             return False
+        # Only the records that still count (standing.py): a departed staff
+        # member's row names the school as much as an employed one's does.
+        school_field = {
+            UserRoles.ROLE_ADMIN: "id",
+            UserRoles.ROLE_STAFF: "school_id",
+            UserRoles.ROLE_STUDENT: "class_info__school_id",
+        }.get(self.role)
         try:
-            if self.role == UserRoles.ROLE_ADMIN:
-                return SchoolAdmin.objects.filter(
-                    id=school_id, account_id=user.pk
-                ).exists()
-            if self.role == UserRoles.ROLE_STAFF:
-                return Staff.objects.filter(
-                    school_id=school_id, account_id=user.pk
-                ).exists()
-            if self.role == UserRoles.ROLE_STUDENT:
-                return Student.objects.filter(
-                    class_info__school_id=school_id, account_id=user.pk
-                ).exists()
+            if school_field:
+                return (
+                    records_in_standing(self.role, user.pk)
+                    .filter(**{school_field: school_id})
+                    .exists()
+                )
         except Exception:
             # Fail CLOSED. A check that cannot be completed is not a check that
             # passed — that conflation is the bug this whole method replaces.

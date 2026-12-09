@@ -102,10 +102,19 @@ class Command(BaseCommand):
         parser.add_argument("--password", default=None,
                             help="password for every demo login; a random one is made and printed if left out")
         parser.add_argument("--seed", type=int, default=2083, help="random seed, so the school is reproducible")
+        parser.add_argument("--beside-existing", action="store_true",
+                            help="add this school next to the schools already there (a second school, to try what one "
+                                 "school can see of another); give it its own --admin-username and --login-prefix")
+        parser.add_argument("--login-prefix", default="",
+                            help="put in front of the teacher, accountant and student logins (needed with --beside-existing)")
 
     def handle(self, *args, **opts):
-        if model("main.SchoolAdmin").objects.exists():
-            raise CommandError("This database already has a school. The demo seed only runs on an empty one.")
+        if model("main.SchoolAdmin").objects.exists() and not opts["beside_existing"]:
+            raise CommandError("This database already has a school. The demo seed only runs on an empty one "
+                               "(or give --beside-existing to add a second school).")
+        if opts["beside_existing"] and not opts["login_prefix"]:
+            raise CommandError("--beside-existing needs a --login-prefix, so its logins differ from the first school's.")
+        self.prefix = opts["login_prefix"]
         self.rng = random.Random(opts["seed"])
         # Random, because a default written here would be public and would open a superadmin.
         opts["password"] = opts["password"] or "Demo@" + secrets.token_urlsafe(9)
@@ -113,7 +122,8 @@ class Command(BaseCommand):
             self.build(opts)
         self.stdout.write(self.style.SUCCESS(self.summary()))
         for who, username in (("Superadmin", opts["superadmin_username"]), ("School admin", opts["admin_username"]),
-                              ("Teacher (staff)", "teacher"), ("Accountant (staff)", "accountant"), ("Student", "student")):
+                              ("Teacher (staff)", self.prefix + "teacher"), ("Accountant (staff)", self.prefix + "accountant"),
+                              ("Student", self.prefix + "student")):
             self.stdout.write(f"  {who:20} {username} / {opts['password']}")
 
     def summary(self):
@@ -131,12 +141,15 @@ class Command(BaseCommand):
         self.today = today
 
         # ---- the years: the fiscal year Shrawan-Ashadh, the academic year Baisakh-Chaitra
-        ey = model("main.EconomicYear").objects.create(
-            name=f"EY{fy}/{(fy + 1) % 1000:03d}", start_date=f"{fy}-04-01", end_date=bs_str(month_end(fy + 1, 3)))
+        # the fiscal year is the whole country's, so a second school shares it
+        ey, _ = model("main.EconomicYear").objects.get_or_create(
+            name=f"EY{fy}/{(fy + 1) % 1000:03d}",
+            defaults={"start_date": f"{fy}-04-01", "end_date": bs_str(month_end(fy + 1, 3))})
 
         # ---- the superadmin, and the school with every facility on
-        SuperAdminAccount.objects.create_user(username=opts["superadmin_username"], password=opts["password"],
-                                              full_name="SchoolCore Superadmin")
+        if not SuperAdminAccount.objects.filter(username=opts["superadmin_username"]).exists():
+            SuperAdminAccount.objects.create_user(username=opts["superadmin_username"], password=opts["password"],
+                                                  full_name="SchoolCore Superadmin")
         school = model("main.SchoolAdmin").objects.create(
             name=opts["school_name"], address="Baneshwor, Kathmandu", contact="9800000101", telephone="014000000",
             estd_date="2050-01-15", pan_no="609876543", email="info@demoschool.edu.np",
@@ -215,11 +228,11 @@ class Command(BaseCommand):
                     location=rng.choice(PLACES), school=school, other_info=info,
                 ))
         self.teacher = next(s for s in self.staff if s.role.role == "Teacher")
-        self.teacher.account = StaffAccount.objects.create_user(username="teacher", password=password)
+        self.teacher.account = StaffAccount.objects.create_user(username=self.prefix + "teacher", password=password)
         self.teacher.permissions = TEACHER_PERMISSIONS
         self.teacher.save(update_fields=["account", "permissions"])
         accountant = next(s for s in self.staff if s.role.role == "Accountant")
-        accountant.account = StaffAccount.objects.create_user(username="accountant", password=password)
+        accountant.account = StaffAccount.objects.create_user(username=self.prefix + "accountant", password=password)
         accountant.permissions = ACCOUNTANT_PERMISSIONS
         accountant.save(update_fields=["account", "permissions"])
 
@@ -250,7 +263,7 @@ class Command(BaseCommand):
                     roll_no=str(roll), regd_no=f"{y - rng.randint(0, 6)}{serial:04d}",
                 ))
         login = self.students[len(self.students) // 2]
-        login.account = StudentAccount.objects.create_user(username="student", password=password)
+        login.account = StudentAccount.objects.create_user(username=self.prefix + "student", password=password)
         login.save(update_fields=["account"])
         self.roster = {ci.id: [s for s in self.students if s.class_info_id == ci.id] for ci in self.classes}
 
@@ -433,14 +446,14 @@ class Command(BaseCommand):
     def make_calendar_and_notices(self):
         school, today, y = self.school, self.today, self.today.year
         for start, end, kind, colour, text in [
-            (f"{y}-01-01", f"{y}-01-01", 1, "#d63e6a", "New Year"),
-            (f"{y}-01-15", f"{y}-01-15", 4, "#1baf7a", "New session begins"),
-            (bs_str(today - timedelta(days=40)), bs_str(today - timedelta(days=31)), 2, "#2a78d6", "First terminal examination"),
-            (bs_str(today - timedelta(days=12)), bs_str(today - timedelta(days=12)), 3, "#eda100", "First terminal results"),
-            (f"{y}-06-24", f"{y}-07-05", 5, "#eb6834", "Dashain vacation"),
-            (f"{y}-07-20", f"{y}-07-26", 5, "#eb6834", "Tihar vacation"),
-            (bs_str(today + timedelta(days=25)), bs_str(today + timedelta(days=25)), 4, "#1baf7a", "Annual sports day"),
-            (f"{y}-11-10", f"{y}-11-18", 2, "#2a78d6", "Second terminal examination"),
+            (f"{y}-01-01", f"{y}-01-01", 1, "#FF0000", "New Year"),
+            (f"{y}-01-15", f"{y}-01-15", 4, "#008000", "New session begins"),
+            (bs_str(today - timedelta(days=40)), bs_str(today - timedelta(days=31)), 2, "#0000FF", "First terminal examination"),
+            (bs_str(today - timedelta(days=12)), bs_str(today - timedelta(days=12)), 3, "#FFFF00", "First terminal results"),
+            (f"{y}-06-24", f"{y}-07-05", 5, "#FF0000", "Dashain vacation"),
+            (f"{y}-07-20", f"{y}-07-26", 5, "#FF0000", "Tihar vacation"),
+            (bs_str(today + timedelta(days=25)), bs_str(today + timedelta(days=25)), 4, "#008000", "Annual sports day"),
+            (f"{y}-11-10", f"{y}-11-18", 2, "#0000FF", "Second terminal examination"),
         ]:
             model("main.CalendarEvent").objects.create(start_date=start, end_date=end, type=kind, color=colour,
                                                        description=text, school=school)

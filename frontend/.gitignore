@@ -54,3 +54,6 @@ next-env.d.ts
 
 # the PDF viewer, copied from node_modules (scripts/copy-pdfjs.js)
 /public/pdfjs/
+
+# local scratch and build output; never commit it
+/tmp/
