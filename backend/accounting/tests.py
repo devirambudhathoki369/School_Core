@@ -743,3 +743,51 @@ class ConcurrentVoucherTests(TransactionTestCase):
                 thread.join()
         self.assertEqual(errors, [])
         self.assertEqual(sorted(saved), ["INV-1", "INV-2"])
+
+
+class JournalBalanceRuleTests(Books):
+    """The database's own rule (main/migrations/0124): a live journal's debits
+    equal its credits when the transaction commits, whatever wrote the lines."""
+
+    def checked(self, change):
+        """Run `change`, then make the deferred rule fire as a commit would."""
+        from django.db import transaction
+
+        with transaction.atomic():
+            change()
+            with connection.cursor() as cursor:
+                cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
+
+    def saved_journal(self):
+        response = self.journal([(self.salary, 500, DR), (self.cash, 500, CR)])
+        self.assertEqual(response.status_code, 200, response.content)
+        return JournalEntry.objects.get(school=self.school)
+
+    def test_a_line_changed_behind_the_api_cannot_unbalance_a_journal(self):
+        from django.db import IntegrityError
+
+        entry = self.saved_journal()
+        debit = JournalParticular.objects.get(entry=entry, type=DR)
+        with self.assertRaises(IntegrityError):
+            self.checked(lambda: JournalParticular.objects.filter(pk=debit.pk).update(amount=Decimal("499")))
+        with self.assertRaises(IntegrityError):
+            self.checked(lambda: JournalParticular.objects.filter(pk=debit.pk).delete())
+        with self.assertRaises(IntegrityError):
+            self.checked(lambda: JournalParticular.objects.create(
+                entry=entry, ledger=self.bank, amount=1, type=DR, remarks="One more line"))
+
+    def test_both_sides_changed_together_still_balance(self):
+        entry = self.saved_journal()
+        self.checked(lambda: JournalParticular.objects.filter(entry=entry).update(amount=Decimal("750")))
+        self.checked(lambda: entry.delete())
+        self.assertFalse(JournalParticular.objects.filter(entry_id=entry.pk).exists())
+
+    def test_a_voided_journal_is_left_alone_until_it_is_brought_back(self):
+        from django.db import IntegrityError
+
+        entry = self.saved_journal()
+        JournalEntry.objects.filter(pk=entry.pk).update(is_active=False)
+        debit = JournalParticular.objects.get(entry=entry, type=DR)
+        self.checked(lambda: JournalParticular.objects.filter(pk=debit.pk).update(amount=Decimal("1")))
+        with self.assertRaises(IntegrityError):
+            self.checked(lambda: JournalEntry.objects.filter(pk=entry.pk).update(is_active=True))

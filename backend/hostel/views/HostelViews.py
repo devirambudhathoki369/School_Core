@@ -501,7 +501,10 @@ class HostelRoomView(HostelBaseView):
         room.floor = self.int_or_none(data.get("floor")) or 0
         room.room_type_id = room_type_id
         room.capacity = capacity
-        room.status = self.int_or_none(data.get("status")) or room.status
+        new_status = self.int_or_none(data.get("status")) or room.status
+        if new_status not in dict(ROOM_STATUS_CHOICES):
+            return self.refuse("A room is available, under maintenance or blocked.")
+        room.status = new_status
         room.remarks = data.get("remarks") or None
         room.save()
         return Response({"message": "Room updated!"})

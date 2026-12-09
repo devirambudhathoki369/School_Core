@@ -21,6 +21,8 @@ REFUSED_BY_THE_DATABASE = (
     "This could not be saved, because it would duplicate a record or link to another school's. "
     "Refresh the page and try again."
 )
+NOT_A_CHOICE = "A value sent is not one of the choices this record accepts."
+CHECK_VIOLATION = "23514"
 FROM_THE_REQUEST = (ValueError, KeyError, TypeError, AttributeError, ObjectDoesNotExist, ValidationError, DataError)
 
 
@@ -31,6 +33,10 @@ def api_exception_handler(exc, context):
     view = type(context.get("view")).__name__
     if isinstance(exc, IntegrityError):
         logger.error("Refused by the database in %s", view, exc_info=exc)
+        # a coded column's check (main/migrations/0124): a value outside its
+        # choices is the caller's to fix, not a clash with another record
+        if getattr(exc.__cause__, "pgcode", None) == CHECK_VIOLATION:
+            return Response({"message": NOT_A_CHOICE}, status=status.HTTP_400_BAD_REQUEST)
         return Response({"message": REFUSED_BY_THE_DATABASE}, status=status.HTTP_409_CONFLICT)
     if isinstance(exc, FROM_THE_REQUEST):
         logger.error("Bad request reached %s", view, exc_info=exc)

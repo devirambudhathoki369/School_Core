@@ -119,6 +119,7 @@ def audit():
     integrity = import_module("main.migrations.0110_integrity_keys")
     tenant = import_module("main.migrations.0111_tenant_keys")
     later = import_module("main.migrations.0114_cleanup_log_and_keys")
+    coded = import_module("main.migrations.0124_coded_values_and_chain_keys")
     findings = []
     with connection.cursor() as cursor:
         if scalar(cursor, "SELECT to_regproc('norm_numeric') IS NOT NULL"):
@@ -160,6 +161,28 @@ def audit():
                 findings.append(f"{child}.{column}: {crossed} row(s) point at another school")
             elif not scalar(cursor, "SELECT count(*) FROM pg_constraint WHERE conname = %s AND convalidated", [name]):
                 findings.append(f"{child}.{column}: key {name} is not in place or not validated")
+        for table, column, codes in coded.CHOICE_RULES:
+            bad = scalar(cursor, f"SELECT count(*) FROM {table} WHERE {coded.outside_codes(column, codes)}")
+            name = coded.choice_rule_name(table, column)
+            if bad:
+                findings.append(f"{table}.{column}: {bad} value(s) outside its codes, so {name} cannot be added")
+            elif not scalar(cursor, "SELECT count(*) FROM pg_constraint WHERE conname = %s AND convalidated", [name]):
+                findings.append(f"{table}.{column}: rule {name} is not in place")
+        for name, child, columns, parent, parent_columns in coded.CHAIN_LINKS:
+            pairs = " AND ".join(
+                f"p.{p} = c.{c}" for c, p in zip(columns.split(", "), parent_columns.split(", "))
+            )
+            present = " AND ".join(f"c.{c} IS NOT NULL" for c in columns.split(", "))
+            broken = scalar(
+                cursor,
+                f"SELECT count(*) FROM {child} c WHERE {present} AND NOT EXISTS (SELECT 1 FROM {parent} p WHERE {pairs})",
+            )
+            if broken:
+                findings.append(f"{child}: {broken} row(s) whose ({columns}) do not match {parent}")
+            elif not scalar(cursor, "SELECT count(*) FROM pg_constraint WHERE conname = %s AND convalidated", [name]):
+                findings.append(f"{child}: key {name} is not in place or not validated")
+        if not scalar(cursor, "SELECT count(*) FROM pg_trigger WHERE tgname = 'journal_lines_balance'"):
+            findings.append("accounting_journalparticular: the journal balance rule is not in place")
     return findings
 
 

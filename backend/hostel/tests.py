@@ -6,7 +6,6 @@ allocation's bed is in its room, its room is in its hostel, and its hostel is
 the school's own.
 """
 
-import unittest
 
 from django.core.cache import cache
 from django.db import IntegrityError, connection, transaction
@@ -348,7 +347,6 @@ class RegisterTests(HostelCase):
         self.assertEqual(response.status_code, 200)
 
 
-@unittest.skip("pending: the chain-key and choice-check migration is not written yet")
 class ChainKeyTests(HostelCase):
     """What the database itself refuses, whatever wrote the row."""
 
