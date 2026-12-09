@@ -15,13 +15,13 @@
       "channel": "preview",
       "environment": "preview",
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://backend.nirsabi.com" }
+      "env": { "EXPO_PUBLIC_API_URL": "" }
     },
     "production": {
       "autoIncrement": true,
       "channel": "production",
       "environment": "production",
-      "env": { "EXPO_PUBLIC_API_URL": "https://backend.nirsabi.com" }
+      "env": { "EXPO_PUBLIC_API_URL": "" }
     }
   },
   "submit": {

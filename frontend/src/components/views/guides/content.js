@@ -94,7 +94,7 @@ const GUIDES = [
       "Print any bill to check it before a whole batch is printed."
     ],
     "tips": [
-      "The school's name, PAN and dates are held by CentIT — contact support to have those corrected."
+      "The school's name, PAN and dates are held by SchoolCore support — contact them to have those corrected."
     ]
   },
   {

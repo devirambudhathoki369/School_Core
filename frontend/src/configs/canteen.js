@@ -1,5 +1,5 @@
 /**
- * MUST MATCH smsys.backend/canteen/constants.py.
+ * MUST MATCH backend/canteen/constants.py.
  *
  * These numbers cross the wire in both directions. When you change one file,
  * change the other.

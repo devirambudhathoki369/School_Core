@@ -26,7 +26,7 @@ export default function BusStationsPreview() {
         if (theme === "classic") document.documentElement.removeAttribute("data-ui-theme");
         else document.documentElement.setAttribute("data-ui-theme", theme);
         fiscalYear.setYear({ economic_year: 5, economic_year_name: "EY2083/084", academic_year: 1, academic_year_name: "SCHOOL 2083", accounting_economic_year: 2, accounting_economic_year_name: "2083/084" });
-        setUser({ role: "admin", username: "preview", today: "2083-06-18", profile: { id: 38, account: 46, name: "Divine Temple Academy", location: "Tulsipur-6, Golaura Dang", contact: "9857821588" } });
+        setUser({ role: "admin", username: "preview", today: "2083-06-18", profile: { id: 38, account: 46, name: "Riverside Academy", location: "Ward 6, Riverside", contact: "9800000002" } });
     }, [isReady]);
     if (!user) return null;
     return (

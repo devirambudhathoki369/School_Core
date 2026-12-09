@@ -157,7 +157,7 @@ function SchoolProfile() {
             {/* ── the record ───────────────────────────────────────────── */}
             <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                 <CardTitle title="School details"
-                    description="Held by CentIT — contact support to have any of these corrected." />
+                    description="Held by SchoolCore support — contact them to have any of these corrected." />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <DetailRow icon={<PhoneIcon className="h-4 w-4" />} label="Contact" value={contacts} />
                     <DetailRow icon={<EnvelopeIcon className="h-4 w-4" />} label="Email" value={profile.email} color={AMBER} />

@@ -245,7 +245,7 @@ function Login({ role }) {
                     <div className="leading-tight">
                         <p className="text-[1.15rem] font-bold tracking-tight">SchoolCore</p>
                         <p className="pub-eyebrow" style={{ color: 'var(--pub-ink-dim)' }}>
-                            by Cent IT Solutions
+                            School management system
                         </p>
                     </div>
                 </div>
@@ -277,7 +277,7 @@ function Login({ role }) {
                         <div>
                             <p className="text-[1.3rem] font-bold leading-[1.2] tracking-tight 2xl:text-[1.4rem]">SchoolCore</p>
                             <p className="pub-eyebrow mt-0.5" style={{ color: 'var(--pub-ink-soft)' }}>
-                                by Cent IT Solutions
+                                School management system
                             </p>
                         </div>
                     </div>
@@ -439,7 +439,7 @@ function Login({ role }) {
                 </div>
 
                 <p className="pub-foot pub-signin-foot mx-auto mt-6 w-full max-w-[26rem] text-slate-500 2xl:max-w-[27.5rem]">
-                    <span>Powered by Cent IT Solutions Pvt. Ltd.</span>
+                    <span>SchoolCore</span>
                     <span className="flex items-center gap-x-3">
                         <a href="/privacy_policy">Privacy Policy</a>
                         <a href="/support">Support</a>

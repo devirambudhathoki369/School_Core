@@ -63,10 +63,10 @@ export default function ContactScreen() {
         }
     }, [])
 
-    const whatsapp = whatsappLink(info.contact)
+    const whatsapp = info.contact && whatsappLink(info.contact)
 
     const channels = [
-        {
+        info.contact && {
             label: contactInfo.callLabel,
             value: info.contact,
             hint: "The fastest way, during office hours",
@@ -103,15 +103,17 @@ export default function ContactScreen() {
     return (
         <>
             <PageHero name="Contact" title={contactInfo.title} lede={contactInfo.subtitle}>
-                <div className={styles.heroCall}>
-                    <a href={`tel:${info.contact}`} className={styles.heroNumber}>
-                        {info.contact}
-                    </a>
-                    <a href={`tel:${info.contact}`} className={cx(site.btn, site.btnPlain)}>
-                        <PhoneIcon width={18} height={18} strokeWidth={2.2} aria-hidden="true" />
-                        {contactInfo.callButton}
-                    </a>
-                </div>
+                {info.contact && (
+                    <div className={styles.heroCall}>
+                        <a href={`tel:${info.contact}`} className={styles.heroNumber}>
+                            {info.contact}
+                        </a>
+                        <a href={`tel:${info.contact}`} className={cx(site.btn, site.btnPlain)}>
+                            <PhoneIcon width={18} height={18} strokeWidth={2.2} aria-hidden="true" />
+                            {contactInfo.callButton}
+                        </a>
+                    </div>
+                )}
             </PageHero>
 
             <section className={cx(site.band, site.bandPaper)} aria-labelledby="reach-title">
@@ -147,10 +149,12 @@ export default function ContactScreen() {
                         <p className={styles.officeLabel}>The office</p>
                         <p className={styles.officeName}>{info.name}</p>
                         <ul className={styles.officeRows}>
-                            <li className={styles.officeRow}>
-                                <MapPinIcon aria-hidden="true" />
-                                {info.address}
-                            </li>
+                            {info.address && (
+                                <li className={styles.officeRow}>
+                                    <MapPinIcon aria-hidden="true" />
+                                    {info.address}
+                                </li>
+                            )}
                             <li className={styles.officeRow}>
                                 <ClockIcon aria-hidden="true" />
                                 <span>

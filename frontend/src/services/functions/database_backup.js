@@ -25,7 +25,7 @@ export async function downloadDatabaseBackup(scope = "full", school = null) {
         const disposition = res.headers?.["content-disposition"] || "";
         const match = disposition.match(/filename="?([^";]+)"?/i);
         const ts = new Date().toISOString().replace(/[:.]/g, "-");
-        const filename = match?.[1] || `smsysdb_${scope}_${ts}.${scope === "school" ? "zip" : "gz"}`;
+        const filename = match?.[1] || `schoolcore_${scope}_${ts}.${scope === "school" ? "zip" : "gz"}`;
 
         const url = window.URL.createObjectURL(new Blob([res.data]));
         const a = document.createElement("a");

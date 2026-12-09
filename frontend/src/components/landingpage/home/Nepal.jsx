@@ -48,7 +48,7 @@ export default function NepalSection({ bsYear }) {
                         ))}
                     </div>
                     <p className={styles.sectionLink}>
-                        <TextLink href="/why-centeducation">{whyJoinUs.link}</TextLink>
+                        <TextLink href="/why-schoolcore">{whyJoinUs.link}</TextLink>
                     </p>
                 </div>
             </div>

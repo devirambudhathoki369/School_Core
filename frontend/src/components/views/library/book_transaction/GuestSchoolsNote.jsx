@@ -45,7 +45,7 @@ function GuestSchoolsNote({ schoolId, guestSchools, setGuestSchools }) {
                 </p>
                 <p className="mt-0.5 text-xs text-gray-500">
                     Students of these schools appear in the search below and can be issued books here.
-                    Contact CentIT support to change this list.
+                    Contact SchoolCore support to change this list.
                 </p>
             </div>
         </div>

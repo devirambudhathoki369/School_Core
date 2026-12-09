@@ -271,7 +271,7 @@ function Guides() {
                 <div>
                     <p className="text-[0.95rem] font-semibold text-gray-900">Still stuck?</p>
                     <p className="text-[0.85rem] text-gray-600">
-                        Call, WhatsApp or email the CentIT team — the details are one click away.
+                        Call, WhatsApp or email the SchoolCore team — the details are one click away.
                     </p>
                 </div>
                 <Link href="#support"

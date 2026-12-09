@@ -2,7 +2,7 @@
 export const navigationItems = [
     { name: "Features", href: "/features" },
     { name: "Who it is for", href: "/who-its-for" },
-    { name: "Why SchoolCore", href: "/why-centeducation" },
+    { name: "Why SchoolCore", href: "/why-schoolcore" },
     { name: "About", href: "/about" },
     { name: "Contact", href: "/contact" },
 ]
@@ -20,7 +20,7 @@ export const footerLinks = {
     product: [
         { name: "Features", href: "/features" },
         { name: "Who it is for", href: "/who-its-for" },
-        { name: "Why SchoolCore", href: "/why-centeducation" },
+        { name: "Why SchoolCore", href: "/why-schoolcore" },
     ],
     company: [
         { name: "About", href: "/about" },

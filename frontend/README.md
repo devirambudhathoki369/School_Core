@@ -1,1 +1,1 @@
-## SMSys
+## SchoolCore frontend

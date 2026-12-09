@@ -10,7 +10,7 @@ import View from "@/components/View";
 import AppSidebar from "@/components/Sidebar";
 import AdminManagementView from "@/components/views/enrollments/admin";
 
-const NAMES = ["Jeevan Premi Educare", "Tridev English Boarding School", "Shree Tridev Adarsha English Boarding Secondary School and College", "Pearl Academy", "Tulsipur Polytechnic Institute", "Nawa Nepal Secondary School", "Guru Jajur Diploma College", "Namoona Higher Secondary School", "Araniko Public School", "Metro International College"];
+const NAMES = ["Sunrise Academy", "Riverside English School", "Shree Hillside Valley English Boarding Secondary School and College", "Lakeview Academy", "Valley Polytechnic Institute", "Green Field Secondary School", "Mountain View Diploma College", "Morning Star Higher Secondary School", "Bright Future Public School", "Evergreen International College"];
 const PLACES = ["Tulsipur-9 Beluwa, Dang", "Tulsipur Sub-Metropolitan -7 Shreegain, Dang", "Ghorahi-15, Dang", "Lamahi-5, Dang", "Nepalgunj-4, Banke", "Butwal-11, Rupandehi"];
 const yn = (b) => (b ? "yes" : "no");
 function makeRows(n) {

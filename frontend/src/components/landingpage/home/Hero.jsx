@@ -24,13 +24,15 @@ export default function HeroSection() {
                             {heroContent.secondaryButton}
                         </Link>
                     </div>
-                    <p className={styles.heroNote}>
-                        Or call{" "}
-                        <a href={`tel:${company.phone}`} className={styles.heroTel}>
-                            {company.phone}
-                        </a>
-                        , {company.openDays}.
-                    </p>
+                    {company.phone && (
+                        <p className={styles.heroNote}>
+                            Or call{" "}
+                            <a href={`tel:${company.phone}`} className={styles.heroTel}>
+                                {company.phone}
+                            </a>
+                            , {company.openDays}.
+                        </p>
+                    )}
                 </div>
 
                 <div className={styles.heroStage}>

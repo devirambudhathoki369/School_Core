@@ -99,7 +99,7 @@ function Rail() {
                 <div className="app-rail-head relative flex flex-col items-center gap-2.5 py-4 px-2 sticky top-0 z-10 bg-teal-100 border-b-2 border-white">
                     <div className="app-rail-brand flex items-center justify-center gap-2">
                         <OurLogo size={38} />
-                        <Typography variant="h4" color="teal" className="app-rail-wordmark leading-none">CentIT</Typography>
+                        <Typography variant="h4" color="teal" className="app-rail-wordmark leading-none">SchoolCore</Typography>
                     </div>
                     <div className="app-rail-years">
                         <span className="app-year-chip"><span className="app-year-chip-key">EY</span><span className="app-year-chip-value">2083/084</span></span>
@@ -149,7 +149,7 @@ function Header() {
             <div className="md:hidden flex items-center gap-x-2 p-2 w-full bg-white">
                 <IconButton variant="text" className="shrink-0"><Bars3Icon className="h-6 w-6" /></IconButton>
                 <OurLogo size={32} />
-                <p className="app-school-name truncate flex-1 min-w-0">CentIT Academy</p>
+                <p className="app-school-name truncate flex-1 min-w-0">Sunrise Academy</p>
                 <Button className="app-tool-btn shrink-0" type="button" variant="text"><Squares2X2Icon className="icon" /></Button>
                 <Button className="app-tool-btn shrink-0 is-ok" type="button" variant="text"><CalendarIcon className="icon" /></Button>
             </div>
@@ -162,7 +162,7 @@ function Header() {
                         <IconButton variant="text" className="app-rail-toggle shrink-0 rounded-lg"><Bars3Icon className="h-6 w-6" /></IconButton>
                         <OurLogo />
                         <div className="school_info flex flex-col min-w-0">
-                            <p className="app-school-name truncate">CentIT Academy</p>
+                            <p className="app-school-name truncate">Sunrise Academy</p>
                             <div className="app-school-meta flex w-full gap-x-4 items-center min-w-0">
                                 <span className="flex items-center gap-1 capitalize min-w-0"><MapPinIcon className="shrink-0" /><span className="truncate">Tulsipur-5, Dang</span></span>
                                 <span className="flex items-center gap-1 shrink-0"><PhoneIcon className="shrink-0" /><span className="whitespace-nowrap">082-520000, 9857000000</span></span>
@@ -244,7 +244,7 @@ export default function DesignPreview() {
                     <Header />
                     <div className="viewc flex-1 min-h-0 rounded-md overflow-y-auto m-0">
                         {scene === 'dashboard' && <>
-                            <PageHeader icon={ChartBarIcon} title="Dashboard" subtitle="CentIT Academy · Academic year 2083"
+                            <PageHeader icon={ChartBarIcon} title="Dashboard" subtitle="Sunrise Academy · Academic year 2083"
                                 meta={[{ value: '1,284', label: 'students' }, { value: '64', label: 'staff' }]} />
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
                                 <Kpi label="Total Students" count="1,284" sublabel="2083" Icon={AcademicCapIcon} gradient="bg-teal-50 border-teal-100" />
@@ -329,7 +329,7 @@ export default function DesignPreview() {
                                 onChange={({ name, value }) => setForm(s => ({ ...s, [name]: value }))} />
                             <TextInput input={{ name: 'contact', label: 'Contact', placeholder: '98XXXXXXXX' }} value={''}
                                 onChange={() => null} error={'Contact number is required'} />
-                            <TextInput input={{ name: 'email', label: 'Email', readOnly: true }} value={'office@centit.edu.np'} onChange={() => null} />
+                            <TextInput input={{ name: 'email', label: 'Email', readOnly: true }} value={'office@example.com'} onChange={() => null} />
                             <SelectInput input={{ name: 'gender', label: 'Gender', options: [{ name: 'Male', value: 'm' }, { name: 'Female', value: 'f' }] }}
                                 value={''} onChange={() => null} />
                         </Section>

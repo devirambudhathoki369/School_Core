@@ -3,13 +3,13 @@ import { CallBand, Kicker, PageHero, cx, reveal } from "../site/ui"
 import site from "../site/site.module.css"
 import styles from "./screens.module.css"
 
+// a row with nothing filled in yet (the office) is left out
 const SHEET = [
     { term: "Product", text: company.name },
-    { term: "Made by", text: company.maker },
     { term: "Office", text: company.address },
     { term: "Runs on", text: "Web, Android and iPhone" },
     { term: "Calendar", text: "Bikram Sambat" },
-]
+].filter((row) => row.text)
 
 export default function AboutScreen() {
     return (

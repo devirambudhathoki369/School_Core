@@ -14,6 +14,7 @@ import OurLogo from "@/components/OurLogo";
 import { WhatsappMark, MessengerMark } from "@/components/supports/marks";
 import { useMessengerUrl } from "@/components/supports/Facebook";
 import { getSupportInfo } from "@/services/functions/help";
+import { PUBLISHER, websiteHost } from "@/data/publisher";
 
 /**
  * Support.
@@ -32,26 +33,25 @@ import { getSupportInfo } from "@/services/functions/help";
  * that is blue on one school and green on another is not a WhatsApp mark.
  *
  * The details themselves are edited by the superadmin (Help Centre ▸ Support
- * Details) and fetched on mount. `FALLBACK` is what shipped in this bundle: the
- * page renders it while the request is in flight and keeps it if the request
- * fails, because a support page that shows no phone number is worse than one
- * showing a slightly stale one.
+ * Details) and fetched on mount. `FALLBACK` is what shipped in this bundle
+ * (data/publisher.js): the page renders it while the request is in flight and
+ * keeps it if the request fails. A detail nobody has filled in is not shown.
  */
 
 const FALLBACK = {
-    name: "Cent IT Solutions Pvt. Ltd.",
+    name: PUBLISHER.name,
     product: "SchoolCore · School Management System",
-    address: "Madannagar, Tulsipur-6, Dang, Lumbini",
+    address: PUBLISHER.address,
     open_days: "Sunday – Friday",
     open_time: "9:00 AM – 5:00 PM",
     open_from_hour: 9,
     open_to_hour: 17,
     closed_weekdays: [5],
-    contact: "9815582814",
-    email: "centit37@gmail.com",
-    website: "https://nirsabi.com",
-    whatsapp_contact: "https://wa.me/9815582814?text=Hi CentIT team, I need support for ",
-    fb_page_id: "61579363944373",
+    contact: PUBLISHER.phone,
+    email: PUBLISHER.email,
+    website: PUBLISHER.website,
+    whatsapp_contact: "",
+    fb_page_id: "",
     checklist: [
         "The page you were on (e.g. Payment ▸ Student).",
         "A screenshot showing the error message.",
@@ -162,6 +162,7 @@ function Support() {
     }, []);
 
     const messengerUrl = useMessengerUrl(info.fb_page_id);
+    const hasChannel = !!(info.contact || info.whatsapp_contact || messengerUrl || info.email);
 
     // Rendered on the server too, where there is no clock and no timezone — so
     // the badge starts absent and appears once the browser has a real time,
@@ -226,8 +227,10 @@ function Support() {
                         label="Office hours" value={info.open_time} />
                     <FactRow icon={<LifebuoyIcon className="h-4 w-4" />}
                         label="Open on" value={info.open_days} color={AMBER} />
-                    <FactRow icon={<MapPinIcon className="h-4 w-4" />}
-                        label="Office" value={info.address} />
+                    {info.address && (
+                        <FactRow icon={<MapPinIcon className="h-4 w-4" />}
+                            label="Office" value={info.address} />
+                    )}
                 </div>
             </section>
 
@@ -237,9 +240,11 @@ function Support() {
                     <span className="inline-block h-5 w-1 shrink-0 rounded-full" style={{ backgroundColor: BRAND }} />
                     <div>
                         <h2 className="text-lg font-semibold leading-6 text-gray-900">Talk to us</h2>
-                        <p className="text-[0.85rem] text-gray-600">
-                            Pick whichever is easiest — they all reach the same team.
-                        </p>
+                        {hasChannel && (
+                            <p className="text-[0.85rem] text-gray-600">
+                                Pick whichever is easiest — they all reach the same team.
+                            </p>
+                        )}
                     </div>
                 </div>
 
@@ -275,6 +280,11 @@ function Support() {
                             hint="Best for detailed reports" />
                     )}
                 </div>
+                {!hasChannel && (
+                    <p className="text-[0.85rem] text-gray-600">
+                        The support team's phone and email will appear here soon.
+                    </p>
+                )}
             </section>
 
             {/* ── what to send us ──────────────────────────────────────────
@@ -303,12 +313,14 @@ function Support() {
                 <p className="text-[0.82rem] text-gray-500">
                     © {new Date().getFullYear()} {info.name} · All rights reserved.
                 </p>
-                <a href={info.website} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 text-[0.82rem] font-semibold hover:underline"
-                    style={{ color: BRAND }}>
-                    <GlobeAltIcon className="h-4 w-4" />
-                    nirsabi.com
-                </a>
+                {websiteHost(info.website) && (
+                    <a href={info.website} target="_blank" rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 text-[0.82rem] font-semibold hover:underline"
+                        style={{ color: BRAND }}>
+                        <GlobeAltIcon className="h-4 w-4" />
+                        {websiteHost(info.website)}
+                    </a>
+                )}
             </div>
         </div>
     );

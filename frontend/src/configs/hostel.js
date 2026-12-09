@@ -1,5 +1,5 @@
 /**
- * MUST MATCH smsys.backend/hostel/constants.py.
+ * MUST MATCH backend/hostel/constants.py.
  *
  * These numbers cross the wire in both directions — a value that means
  * "vacated" in the database and "transferred" on screen is the kind of bug only

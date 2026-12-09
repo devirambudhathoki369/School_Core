@@ -235,8 +235,8 @@ function BulkStudentUpdate() {
                     updates: _updates
                 });
             } else if (updateType === UPDATE_TYPES.image) {
-                // 3MB per request. The origin accepts 7MB
-                // (`client_max_body_size 7m` on backend.nirsabi.com), so the
+                // 3MB per request. The server accepts 7MB (nginx's
+                // `client_max_body_size 7m`), so the
                 // old 1MB split was cutting a 50-photo class into five times
                 // more requests than it needed — each one another chance for a
                 // flaky office connection to drop half a batch. 3MB keeps a

@@ -119,9 +119,9 @@ function LiveSheet({ draft, profile, schoolName, selectedKey, onSelect, onReorde
     const school = {
         school_name: schoolName || "School Name",
         image: profile?.logo || "",
-        address: profile?.address || "Tulsipur-9, Dang",
+        address: profile?.address || "School address",
         estd: profile?.estd || "2056",
-        contact: profile?.contact || "9857825095",
+        contact: profile?.contact || "9800000000",
         email: profile?.email || "school@example.com",
         motto: profile?.motto || "Excellence in Education is our Passion.",
     };

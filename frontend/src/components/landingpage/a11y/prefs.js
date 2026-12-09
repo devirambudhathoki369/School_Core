@@ -5,7 +5,7 @@
 // The choices are kept in this browser only, and only the website reads them:
 // nothing here reaches the portal behind the sign-in.
 
-export const STORAGE_KEY = "centeducation-site-access"
+export const STORAGE_KEY = "schoolcore-site-access"
 
 export const TEXT_STEPS = ["100%", "110%", "120%", "130%"]
 

@@ -55,7 +55,7 @@ export default function DashboardPreview() {
         // no token: the app's own start-up (menus, fiscal years, classes) stays off
         setUser({
             role: "admin", username: "preview", today: "2083-06-18",
-            profile: { id: 38, account: 46, name: query.long ? "Shree Tridev Adarsha English Boarding Secondary School and College" : "Tridev English Boarding School", location: "Tulsipur Sub-Metropolitan -7 Shreegain, Dang", contact: "082522764", telephone: query.long ? "9857822466" : "" },
+            profile: { id: 38, account: 46, name: query.long ? "Shree Sunrise Valley English Boarding Secondary School and College" : "Sunrise Valley English School", location: "Ward 7, Hillside Municipality", contact: "010000000", telephone: query.long ? "9800000001" : "" },
         });
     }, [isReady]);
     if (!user) return null;

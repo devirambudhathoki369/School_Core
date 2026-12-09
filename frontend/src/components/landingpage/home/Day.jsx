@@ -9,15 +9,15 @@ import styles from "./home.module.css"
 function readDay(clock) {
     const { steps } = schoolDay
     if (!clock) return { now: -1, text: "" }
-    if (clock.weekday === SATURDAY) return { now: -1, text: "It is Saturday in Tulsipur. School is closed today." }
+    if (clock.weekday === SATURDAY) return { now: -1, text: "It is Saturday in Nepal. School is closed today." }
     if (clock.minutes < steps[0].from) {
-        return { now: -1, text: `It is ${clock.label} in Tulsipur. The first bus leaves at 6:30.` }
+        return { now: -1, text: `It is ${clock.label} in Nepal. The first bus leaves at 6:30.` }
     }
     let now = 0
     steps.forEach((step, index) => {
         if (clock.minutes >= step.from) now = index
     })
-    return { now, text: `It is ${clock.label} in Tulsipur: ${steps[now].now}.` }
+    return { now, text: `It is ${clock.label} in Nepal: ${steps[now].now}.` }
 }
 
 /**

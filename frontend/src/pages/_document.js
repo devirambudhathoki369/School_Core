@@ -17,7 +17,7 @@ export default function Document() {
               whole site served one title. */}
           <meta name="title" content="SchoolCore" />
           <meta name="description" content="SchoolCore is a school management and analysis system for modern era." />
-          <meta name="keywords" content="schoolcore, centeducation, centit, nirsabi, school, management, analysis, system, software, smsys" />
+          <meta name="keywords" content="schoolcore, school, management, analysis, system, software" />
 
           <meta property="og:title" content="SchoolCore" />
           <meta property="og:description" content="SchoolCore is a school management and analysis system for the modern era." />

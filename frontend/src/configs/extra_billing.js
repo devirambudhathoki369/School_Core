@@ -1,5 +1,5 @@
 /**
- * MUST MATCH smsys.backend/extra_billing/constants.py.
+ * MUST MATCH backend/extra_billing/constants.py.
  *
  * These numbers cross the wire in both directions — a value that means "shop"
  * in the database and "canteen" on screen is the kind of bug only ever found

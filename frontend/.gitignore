@@ -38,11 +38,8 @@ yarn-error.log*
 # vercel
 .vercel
 
-# local-only deploy / infra files — keep ONLY the script the deploy workflow
-# ships to the VPS (activate-release.sh); everything else (systemd unit, nginx
-# conf, env example, notes) is reference/one-time and lives on the server.
-/deploy/*
-!/deploy/activate-release.sh
+# local-only deploy / infra notes; SchoolCore deploys with compose.yaml
+/deploy/
 
 # typescript
 *.tsbuildinfo

@@ -16,16 +16,12 @@ const LISTING = "/api/app/listing";
 /**
  * Where the SERVER-side lookup goes.
  *
- * Not `NEXT_PUBLIC_BASE_URL`, on the VPS: backend.nirsabi.com is Cloudflare-
- * proxied, and Cloudflare answers requests coming from the origin box itself
- * with a 403 managed challenge — so the frontend, which runs on that same box,
- * cannot call its own API over the public hostname. `INTERNAL_API_URL` points
- * at a loopback-only nginx block that proxies straight to gunicorn
- * (`/etc/nginx/sites-available/backend-internal`, set in the systemd
- * EnvironmentFile — see deploy/smsys-frontend.env.example).
+ * `INTERNAL_API_URL` first: the frontend's server reaches the API over the
+ * internal network (compose.yaml sets `http://backend:8000`), so a CDN in front
+ * of the public address can never challenge the server's own requests.
  *
- * Unset everywhere else, which is correct: in development the public URL is
- * already the local backend.
+ * Unset in development, which is correct: there the public URL is already the
+ * local backend.
  */
 const BASE_URL =
     process.env.INTERNAL_API_URL ||

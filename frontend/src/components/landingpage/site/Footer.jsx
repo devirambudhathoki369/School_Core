@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { company } from "../data/content"
+import OurLogo from "@/components/OurLogo"
 import { footerLinks, signInLinks } from "../data/navigation"
 import { bikramSambatYear, toDevanagariDigits } from "../data/bikram-sambat"
 import { cx } from "./ui"
@@ -37,11 +37,10 @@ export default function Footer({ bsYear }) {
                     <div>
                         <Link href="/" className={styles.brand} aria-label={`${company.name}, home`}>
                             <span className={styles.brandMark}>
-                                <Image src="/logo.png" alt="" width={32} height={28} className={styles.brandLogo} />
+                                <OurLogo size={30} />
                             </span>
                             <span className={styles.brandText}>
                                 <span className={styles.brandName}>{company.name}</span>
-                                <span className={styles.brandBy}>by {company.makerShort}</span>
                             </span>
                         </Link>
                         <p className={styles.footerBlurb}>{company.blurb}</p>
@@ -88,21 +87,25 @@ export default function Footer({ bsYear }) {
                                 </a>
                             </li>
                         ))}
-                        <li className={styles.footerFact}>
-                            <a href={`tel:${company.phone}`} className={styles.footerLink}>
-                                {company.phone}
-                            </a>
-                            <br />
-                            {company.address}
-                        </li>
+                        {(company.phone || company.address) && (
+                            <li className={styles.footerFact}>
+                                {company.phone && (
+                                    <a href={`tel:${company.phone}`} className={styles.footerLink}>
+                                        {company.phone}
+                                    </a>
+                                )}
+                                {company.phone && company.address && <br />}
+                                {company.address}
+                            </li>
+                        )}
                     </FooterColumn>
                 </div>
 
                 <div className={styles.footerBase}>
                     <p>
-                        © {currentYear} {company.maker} All rights reserved.
+                        © {currentYear} {company.name}. All rights reserved.
                     </p>
-                    <p>{company.address}</p>
+                    {company.address && <p>{company.address}</p>}
                 </div>
             </div>
         </footer>

@@ -5,30 +5,32 @@
 // group. The screens drawn on the site are examples (they say so beside them);
 // their figures are fixed text that adds up, never worked out in the browser.
 
+import { PUBLISHER } from "@/data/publisher"
+
+// The publisher's own details live in one place (data/publisher.js); a page
+// shows a phone number or an address only once one is filled in there.
 export const company = {
-    name: "SchoolCore",
-    maker: "Cent IT Solutions Pvt. Ltd.",
-    makerShort: "Cent IT Solutions",
-    phone: "9815582814",
-    address: "Tulsipur-6, Dang, Nepal",
+    name: PUBLISHER.name,
+    phone: PUBLISHER.phone,
+    address: PUBLISHER.address,
     openDays: "Sunday to Friday",
-    blurb: "A complete school management system, made in Dang. On the web, Android and iPhone.",
+    blurb: "A complete school management system for Nepali schools. On the web, Android and iPhone.",
 }
 
 // What the Contact page shows until the live details arrive, and keeps if they
 // never do. The same record the signed-out Support page falls back to.
 export const supportFallback = {
-    name: "Cent IT Solutions Pvt. Ltd.",
-    address: "Madannagar, Tulsipur-6, Dang, Lumbini",
+    name: PUBLISHER.name,
+    address: PUBLISHER.address,
     open_days: "Sunday – Friday",
     open_time: "9:00 AM – 5:00 PM",
     open_from_hour: 9,
     open_to_hour: 17,
     closed_weekdays: [5],
-    contact: "9815582814",
-    email: "centit37@gmail.com",
-    whatsapp_contact: "https://wa.me/9815582814",
-    fb_page_id: "61579363944373",
+    contact: PUBLISHER.phone,
+    email: PUBLISHER.email,
+    whatsapp_contact: "",
+    fb_page_id: "",
 }
 
 // ---------------------------------------------------------------------------
@@ -36,7 +38,7 @@ export const supportFallback = {
 // ---------------------------------------------------------------------------
 
 export const heroContent = {
-    kicker: "School management system · Made in Dang, Nepal",
+    kicker: "School management system · For schools in Nepal",
     titleStart: "Every bill, bell and bus.",
     titleMark: "One system.",
     subtitle:
@@ -68,7 +70,7 @@ export const tickerWords = [
 ]
 
 // A school day. `from` is the minute of the day (Nepal time) the step starts
-// at; the page uses it to say which part of the day it is in Tulsipur now.
+// at; the page uses it to say which part of the day it is in Nepal now.
 export const schoolDay = {
     kicker: "A school day",
     title: "From the first bus to the evening's accounts.",
@@ -397,7 +399,7 @@ export const platforms = [
 
 export const whyJoinUs = {
     kicker: "Why SchoolCore",
-    title: "Built in Dang, for the way Nepali schools actually run.",
+    title: "Built for the way Nepali schools actually run.",
     subtitle: "The calendar, the fiscal year, the fee heads and the paperwork are the ones your office already uses.",
     yearNote: "This year, in the calendar your school already uses.",
     link: "Why schools choose it",
@@ -494,9 +496,9 @@ export const setupSteps = {
 
 export const aboutContent = {
     kicker: "About",
-    title: "A school system, made in Tulsipur.",
+    title: "A school system, made for Nepal.",
     subtitle:
-        "SchoolCore is made by Cent IT Solutions Pvt. Ltd. in Tulsipur, Dang. We make the software, set it up with the school, and stay on the phone afterwards.",
+        "SchoolCore is one system for a school's office, its teachers, its students and their parents. We make the software, set it up with the school, and stay with it afterwards.",
     story: [
         "A school office in Nepal runs on registers: one for admissions, one per class for attendance, a receipt book, a mark ledger, a cash book. Each is kept carefully, and each is copied from the last by hand.",
         "SchoolCore keeps all of them as one record. A student is entered once. The fee counter, the class register, the marksheet, the bus list and the parent's phone all read from that entry, in the Bikram Sambat calendar the office already works in.",

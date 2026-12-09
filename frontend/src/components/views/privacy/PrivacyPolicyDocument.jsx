@@ -1,29 +1,26 @@
 import Head from "next/head";
-import Image from "next/image";
 
 import { buildPrivacyPolicy, DEFAULT_APP_NAME } from "@/data/privacy_policy_content";
 import { fetchAppListing } from "@/services/functions/appListing";
+import { PUBLISHER } from "@/data/publisher";
+import OurLogo from "@/components/OurLogo";
 
 /**
  * The public privacy policy, rendered for one app.
  *
- * SchoolCore is not one Play listing. Every school that takes the mobile
- * product gets its own build (`com.centit.rolpasunlight.app`,
- * `com.centit.divineacademy.app`, …), and Play expects each listing's privacy
- * policy URL to open a policy naming *that* app — a document headed
- * "SchoolCore" under a listing called "Rolpa Sunlight" reads as the wrong
- * policy and fails review.
+ * A school can have a Play listing of its own (`com.example.sunrise.app`, …),
+ * and Play expects each listing's privacy policy URL to open a policy naming
+ * *that* app — a document headed "SchoolCore" under a listing called "Sunrise
+ * Academy" reads as the wrong policy and fails review.
  *
  * So this page takes a school:
  *
  *   /privacy_policy                 the generic SchoolCore document
- *   /privacy_policy?schoolid=8      the same document, as Rolpa Sunlight's app
+ *   /privacy_policy?schoolid=8      the same document, as that school's app
  *   /privacy_policy/8               the same thing with a tidier URL
  *
- * The policy TEXT is still the text Play reviewed — see
- * `data/privacy_policy_content`, where only the app name and the product
- * paragraph are substituted, and the no-school render is byte-identical to what
- * this page has always served.
+ * The policy text is `data/privacy_policy_content`, where the app name, the
+ * product paragraph and the publisher's details are filled in.
  *
  * Everything is server-rendered, including the school lookup. Play's policy
  * crawler does not run JavaScript: the markup used to be gated behind a
@@ -35,8 +32,8 @@ import { fetchAppListing } from "@/services/functions/appListing";
 
 const BRAND = "var(--t-brand-solid, #0d9488)";
 const LAST_UPDATED = "July 29, 2026";
-const DEVELOPER = "Cent IT Solution Pvt. Ltd.";
-const DEVELOPER_EMAIL = "centit37@gmail.com";
+const DEVELOPER = PUBLISHER.legalName || PUBLISHER.name;
+const DEVELOPER_EMAIL = PUBLISHER.email;
 
 /** Shared by both routes: look the school up and shape the props. */
 export async function getPolicyProps(schoolId) {
@@ -95,13 +92,7 @@ function PrivacyPolicyDocument({ app }) {
                                         onContextMenu={(e) => e.preventDefault()}
                                     />
                                 ) : (
-                                    <Image
-                                        src="/logo.png"
-                                        alt={appName}
-                                        width={34}
-                                        height={34}
-                                        onContextMenu={(e) => e.preventDefault()}
-                                    />
+                                    <OurLogo size={34} />
                                 )}
                             </span>
                             <span className="min-w-0">
@@ -168,14 +159,20 @@ function PrivacyPolicyDocument({ app }) {
                         className="mt-4 flex flex-col items-center justify-between gap-2 rounded-2xl border
                                    border-gray-200 bg-white px-5 py-4 shadow-sm sm:flex-row print:hidden">
                         <p className="text-[0.82rem] text-gray-600">
-                            Questions about this policy? Write to{" "}
-                            <a
-                                href={`mailto:${supportEmail}`}
-                                className="font-semibold hover:underline"
-                                style={{ color: BRAND }}>
-                                {supportEmail}
-                            </a>
-                            .
+                            {supportEmail ? (
+                                <>
+                                    Questions about this policy? Write to{" "}
+                                    <a
+                                        href={`mailto:${supportEmail}`}
+                                        className="font-semibold hover:underline"
+                                        style={{ color: BRAND }}>
+                                        {supportEmail}
+                                    </a>
+                                    .
+                                </>
+                            ) : (
+                                "Questions about this policy? Ask through the support page."
+                            )}
                         </p>
                         <a
                             href="/support"

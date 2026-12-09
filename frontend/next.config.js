@@ -57,7 +57,6 @@ const nextConfig = {
     minimumCacheTTL: 31536000, // 1year
     remotePatterns: [
       { protocol, hostname },
-      // { protocol: 'https', hostname: 'backend.nirsabi.com' }
     ],
     unoptimized: isDev,
   }

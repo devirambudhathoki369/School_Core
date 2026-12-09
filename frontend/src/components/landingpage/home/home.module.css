@@ -581,7 +581,7 @@
     text-transform: uppercase;
 }
 
-/* ---- built in Dang ------------------------------------------------------------- */
+/* ---- built for Nepal ---------------------------------------------------------- */
 
 :global(.lp) .nepalGrid {
     display: grid;
@@ -881,7 +881,7 @@
 :global(.lp) .pocketDisc { display: none; }
 :global(.lp) .sample { font-family: var(--f-body); letter-spacing: 0; text-transform: none; font-size: 13px; }
 
-/* ---- built in Dang: the page's one deep band ------------------------------ */
+/* ---- built for Nepal: the page's one deep band ------------------------------ */
 :global(.lp) .nepal { background: #0B3A3C; }
 @media (min-width: 1080px) {
     /* each step sits on the day's line, the step you are in filled */

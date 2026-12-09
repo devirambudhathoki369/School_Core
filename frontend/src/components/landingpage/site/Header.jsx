@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/router"
 import { ArrowRightIcon, Bars3Icon, ChevronDownIcon, XMarkIcon } from "@heroicons/react/24/outline"
 import { navigationItems, signInLinks } from "../data/navigation"
 import { company } from "../data/content"
+import OurLogo from "@/components/OurLogo"
 import { ArrowButton, cx } from "./ui"
 import styles from "./site.module.css"
 
@@ -74,11 +74,10 @@ export default function Header() {
             <div className={styles.headerRow}>
                 <Link href="/" className={styles.brand} aria-label={`${company.name}, home`}>
                     <span className={styles.brandMark}>
-                        <Image src="/logo.png" alt="" width={32} height={28} priority className={styles.brandLogo} />
+                        <OurLogo size={30} />
                     </span>
                     <span className={styles.brandText}>
                         <span className={styles.brandName}>{company.name}</span>
-                        <span className={styles.brandBy}>by {company.makerShort}</span>
                     </span>
                 </Link>
 

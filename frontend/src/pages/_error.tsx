@@ -56,7 +56,7 @@ const CustomErrorComponent = ({ statusCode }: ErrorProps) => {
                     <a href="/support" className="pub-btn pub-btn-ghost">Contact support</a>
                 </div>
                 <p className="pub-foot mt-7 text-slate-400">
-                    Powered by Cent IT Solutions Pvt. Ltd.
+                    SchoolCore
                 </p>
             </div>
         </main>

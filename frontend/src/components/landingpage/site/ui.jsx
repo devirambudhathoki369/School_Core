@@ -101,15 +101,21 @@ export function CallBand() {
                     </p>
                 </div>
                 <div className={styles.callSide} {...reveal(120)}>
-                    <p className={styles.callLabel}>Call us · {company.openDays}</p>
-                    <a href={`tel:${company.phone}`} className={styles.callNumber}>
-                        {company.phone}
-                    </a>
+                    {company.phone && (
+                        <>
+                            <p className={styles.callLabel}>Call us · {company.openDays}</p>
+                            <a href={`tel:${company.phone}`} className={styles.callNumber}>
+                                {company.phone}
+                            </a>
+                        </>
+                    )}
                     <div className={styles.callActions}>
-                        <a href={`tel:${company.phone}`} className={cx(styles.btn, styles.btnInk, styles.btnPlain)}>
-                            <PhoneIcon width={18} height={18} strokeWidth={2.2} aria-hidden="true" />
-                            Call now
-                        </a>
+                        {company.phone && (
+                            <a href={`tel:${company.phone}`} className={cx(styles.btn, styles.btnInk, styles.btnPlain)}>
+                                <PhoneIcon width={18} height={18} strokeWidth={2.2} aria-hidden="true" />
+                                Call now
+                            </a>
+                        )}
                         <Link href="/contact" className={styles.btnLine}>
                             Other ways to reach us
                         </Link>

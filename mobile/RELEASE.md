@@ -65,63 +65,8 @@ push token at all:
 
 ## 3. Server
 
-1. **Back up the database**, then deploy this repo's code.
-2. **Reconcile the migration history, then migrate.** Production's history
-   differs from this repo's at `main` 0105. Production recorded
-   `0105_schooladmin_uses_canteen` (a `uses_canteen` column) with canteen
-   0001 to 0004 after it. This repo has `0105_school_module` (the module
-   grants) there instead. A plain `migrate` stops with
-   `InconsistentMigrationHistory`. Rehearsed on a copy of the real data on
-   6 November 2026, this works:
-
-   ```sql
-   BEGIN;
-   DELETE FROM django_migrations WHERE app = 'main' AND name = '0105_schooladmin_uses_canteen';
-   DELETE FROM django_migrations WHERE app = 'canteen' AND name IN
-     ('0001_initial', '0002_use_types_and_canteen_billing', '0003_account_last_reminded', '0004_canteen_users');
-   COMMIT;
-   ```
-
-   ```sh
-   python manage.py migrate main 0105_school_module   # the module tables and grants
-   ```
-
-   ```sql
-   -- each school's canteen switch becomes its canteen grant; the old column gets a default
-   BEGIN;
-   INSERT INTO main_module (code, name) VALUES ('canteen', 'Canteen') ON CONFLICT DO NOTHING;
-   INSERT INTO main_schoolmodule (created_at, updated_at, is_active, module_id, school_id)
-     SELECT current_date, now(), true, 'canteen', id FROM main_schooladmin WHERE uses_canteen
-     ON CONFLICT DO NOTHING;
-   ALTER TABLE main_schooladmin ALTER COLUMN uses_canteen SET DEFAULT false;
-   COMMIT;
-   ```
-
-   ```sh
-   python manage.py migrate canteen 0004_canteen_users --fake   # the tables exist and match
-   python manage.py migrate                                     # the rest, to mobileapi 0004 and main 0121
-   ```
-
-   On the copy the canteen tables matched this repo's column for column, and
-   the final `migrate` took about two minutes. Where old data holds
-   duplicates, the migrations skip the unique rule. Where old rows cross
-   schools, they add the school-ownership keys unvalidated. They print each
-   one; that is expected. Drop `uses_canteen` in a later release, once
-   rolling back past this one is no longer needed.
-
-   Then give the files people uploaded before the random names new uploads
-   get: student and staff photos, photos waiting to be paired, and handed-in
-   homework. This renames them and points the database at the new names;
-   read its count first:
-
-   ```sh
-   python manage.py randomize_media_names           # report only
-   python manage.py randomize_media_names --apply
-   ```
-
-   Run it where the media folder is, as the user that owns it. It is safe to
-   run again. Links to the old names stop working, so screens load the
-   photos again under their new names.
+1. Deploy this repo's code.
+2. **Migrate:** `python manage.py migrate`.
 3. Settings, in the server's environment:
 
    | Name | What |
@@ -165,8 +110,10 @@ npx eas-cli@latest build --profile production --platform all
 npx eas-cli@latest submit --profile production --platform android
 ```
 
-`preview` and `production` talk to `https://backend.nirsabi.com`, as set in
-`eas.json`. A development build (`--profile development`) is needed to try
+`preview` and `production` talk to the address in `eas.json`
+(`EXPO_PUBLIC_API_URL`, empty until SchoolCore's domain is decided). Put the
+API's https:// address there before the first build: a build without one
+sends nothing. A development build (`--profile development`) is needed to try
 push notifications, because Expo Go cannot receive them.
 
 Before the first store upload, install the `preview` APK and check push end
@@ -205,8 +152,8 @@ to end:
 
 - **Category:** Education
 - **Contact email:** the one in the privacy policy
-- **Privacy policy:** `https://nirsabi.com/privacy_policy` (updated for this
-  app on 6 November 2026)
+- **Privacy policy:** `https://<SchoolCore's website>/privacy_policy`, once
+  the publisher's details are filled in (frontend `src/data/publisher.js`)
 - **Account deletion:** in the app under Account → Close my account. For the
   web form Play also asks for, link the privacy policy's section 11 ("How
   can you review, update, or delete the data we collect from you?").
