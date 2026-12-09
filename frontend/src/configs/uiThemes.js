@@ -3,7 +3,7 @@
 // SchoolCore has ONE palette: the Himalayan blue of the mobile app (navy menu,
 // blue brand, marigold marks). Schools used to be painted one of ten palettes
 // picked by the superadmin; that choice is gone (2026-11-24), so every school
-// is drawn as `classic` whatever its stored `ui_theme` says. The palette itself
+// is drawn as `classic`. The palette itself
 // is the `:root, [data-ui-theme="classic"]` block in globals.css.
 
 export const UI_THEME_CLASSIC = 'classic';

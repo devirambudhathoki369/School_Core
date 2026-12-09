@@ -15,11 +15,8 @@ from django.test import SimpleTestCase, TestCase
 
 # Migrations holding CHOICE_RULES, oldest first: a later one's codes win.
 RULE_SOURCES = ["main.migrations.0124_coded_values_and_chain_keys"]
-# Columns left without a rule, and why.
-UNCHECKED = {
-    # dropped next release (one palette for every school, 2026-11-24)
-    ("main_schooladmin", "ui_theme"),
-}
+# Columns left without a rule, and why (none at present).
+UNCHECKED = set()
 
 
 def rules():

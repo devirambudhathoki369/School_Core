@@ -208,8 +208,6 @@ class SchoolFormTests(TestCase):
         self.assertEqual(granted(school), {"exams", "library", "hostel", "canteen"})
         self.assertEqual(module_flags(school.id), chosen)
         self.assertEqual({flag: response.data["school"][flag] for flag in chosen}, chosen)
-        # the previous release's columns are kept in step
-        self.assertEqual((school.uses_hostel, school.uses_extra_billing), (True, False))
 
     def test_a_flag_that_is_not_true_or_false_is_refused(self):
         for value in ("yes", 1, "", None):
@@ -228,20 +226,10 @@ class SchoolFormTests(TestCase):
         profile = profile.get("profile", profile)
         self.assertEqual({flag: profile[flag] for flag in expected}, expected)
 
-    def test_the_hostel_access_page_reads_and_writes_the_same_table(self):
-        school = make_school(self.year, "hostel")
-        response = self.provider.put("/hostel/manage/access", {"school": school.id, "uses_hostel": True}, format="json")
-        self.assertEqual(response.status_code, 200, response.data)
-        self.assertIn("hostel", granted(school))
-        listed = self.provider.get("/hostel/manage/access").data["schools"]
-        self.assertTrue(next(s for s in listed if s["id"] == school.id)["uses_hostel"])
-        row = next(r for r in self.provider.get("/api/admins").data if r["id"] == school.id)
-        self.assertTrue(row["uses_hostel"])
-
-    def test_the_canteen_access_page_reads_and_writes_the_same_table(self):
+    def test_the_canteen_list_reads_the_grant_the_school_form_writes(self):
         school = make_school(self.year, "canteen")
         self.assertNotIn("canteen", granted(school))  # sold apart: off for a new school
-        response = self.provider.put("/canteen/manage/access", {"school": school.id, "uses_canteen": True}, format="json")
+        response = self.provider.put("/api/admins", {"id": school.id, "uses_canteen": True}, format="json")
         self.assertEqual(response.status_code, 200, response.data)
         self.assertIn("canteen", granted(school))
         listed = self.provider.get("/canteen/manage/access").data["schools"]
@@ -363,39 +351,6 @@ class SchoolModuleMigrationTests(TestCase):
     """The data step of 0105, run against the schools as they stood before it."""
 
     migration = import_module("main.migrations.0105_school_module")
-
-    def test_every_school_keeps_exactly_what_it_had(self):
-        year = EconomicYear.objects.create(name="2083/84", start_date="2083-04-01", end_date="2084-03-31")
-        plain = make_school(year, "m-plain")
-        hostel = make_school(year, "m-hostel")
-        both = make_school(year, "m-both")
-        # as they stood before 0105: no grants or catalog, only the two columns
-        # (and no plans: the licensing catalog names modules, so it goes first)
-        from licensing.models import AddonPrice, PlanModule
-
-        PlanModule.objects.all().delete()
-        AddonPrice.objects.all().delete()
-        SchoolModule.objects.all().delete()
-        Module.objects.all().delete()
-        SchoolAdmin.objects.filter(pk=hostel.pk).update(uses_hostel=True)
-        SchoolAdmin.objects.filter(pk=both.pk).update(uses_hostel=True, uses_extra_billing=True)
-
-        self.migration.grant_what_schools_had(django_apps, connection.schema_editor())
-        always = set(self.migration.ALWAYS_HAD)
-        self.assertEqual(granted(plain), always)
-        self.assertEqual(granted(hostel), always | {"hostel"})
-        self.assertEqual(granted(both), always | {"hostel", "extra_billing"})
-
-        # and back: the columns say what the table said
-        SchoolAdmin.objects.update(uses_hostel=False, uses_extra_billing=False)
-        set_school_modules(plain, {"extra_billing": True})
-        SchoolAdmin.objects.update(uses_hostel=False, uses_extra_billing=False)
-        self.migration.put_the_columns_back(django_apps, connection.schema_editor())
-        columns = dict((pk, (h, e)) for pk, h, e in SchoolAdmin.objects.values_list(
-            "pk", "uses_hostel", "uses_extra_billing"))
-        self.assertEqual(columns[plain.pk], (False, True))
-        self.assertEqual(columns[hostel.pk], (True, False))
-        self.assertEqual(columns[both.pk], (True, True))
 
     def test_the_frozen_lists_are_what_the_code_defines(self):
         self.assertEqual(set(self.migration.ALWAYS_HAD), set(DEFAULT_ON))

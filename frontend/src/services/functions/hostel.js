@@ -26,7 +26,6 @@ const API = {
     discipline: "/hostel/discipline",
     dashboard: "/hostel/dashboard",
     reports: "/hostel/reports",
-    access: "/hostel/manage/access",
 };
 
 // A GET that failed returns an error object, not a list. Every list-shaped
@@ -183,17 +182,3 @@ export async function getHostelReport(school, report, filters = {}) {
     return asList(await __fetch(API.reports, { school, report, ...filters }));
 }
 
-/* ------------------------------------------------------------ superadmin */
-export async function getHostelAccess() {
-    const data = await __fetch(API.access, {});
-    return {
-        schools: asList(data?.schools),
-        enabled: data?.enabled || 0,
-        total: data?.total || 0,
-    };
-}
-export async function setHostelAccess(school, uses_hostel) {
-    // `clean: false` — cleanEmptyFields would strip `uses_hostel: false`, which
-    // is the entire payload when SWITCHING A SCHOOL OFF.
-    return __update(API.access, { school, uses_hostel }, false);
-}

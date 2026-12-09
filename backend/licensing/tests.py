@@ -300,15 +300,12 @@ class EntitlementTests(LicensingCase):
         self.assertEqual(granted_modules([school.id])[school.id],
                          {"exams", "payroll", "accounting", "library", "pdf_tools"})
         school.refresh_from_db()
-        self.assertFalse(school.uses_hostel)  # the mirror follows
         self.assertEqual(school.renew_date, bs(dates.term_end(TODAY - timedelta(days=10), 12)))
 
-    def test_the_mobile_app_and_its_old_column(self):
+    def test_a_plan_with_the_mobile_app_grants_it(self):
         school = self.school("app")
         self.subscribe(school, self.premium)
-        school.refresh_from_db()
         self.assertIn("mobile_app", granted_modules([school.id])[school.id])
-        self.assertTrue(school.uses_mobile_app)
 
     def test_a_plan_change_reaches_every_school_on_it(self):
         one, two = self.school("plan-a"), self.school("plan-b")

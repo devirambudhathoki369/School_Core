@@ -2,11 +2,10 @@
 
   GET /canteen/manage/access    every active school, with the flag and, for the
                                 ones that are on, what they have
-  PUT /canteen/manage/access    {"school": <id>, "uses_canteen": bool}
 
-Same shape and reasoning as Hostel Access and Extra Billing Access: the module
-is sold, so a school that could switch it on for itself has not been sold
-anything.
+The school form reads it to warn before the canteen is switched off: the
+switch itself is the form's (main.SchoolModule, following the school's
+subscription).
 
 Switching a school OFF never deletes anything. Items, sales and accounts stay
 exactly where they are and come back untouched if it is switched on again. The
@@ -21,7 +20,7 @@ from rest_framework.response import Response
 
 from account.auth.Authentication import SuperAdminTokenAuthentication
 from main.methods.nepaliDatetime import ndt_today
-from main.methods.schoolModules import granted_modules, set_school_modules
+from main.methods.schoolModules import granted_modules
 from main.models.SchoolAdmin import SchoolAdmin
 from main.views.BaseViews import SecuredAPIView
 
@@ -91,31 +90,4 @@ class ManageCanteenAccessView(SecuredAPIView):
                 "enabled": sum(1 for s in schools if s["uses_canteen"]),
                 "total": len(schools),
             }
-        )
-
-    def put(self, request):
-        school_id = request.data.get("school")
-        value = request.data.get("uses_canteen")
-        if not school_id or not isinstance(value, bool):
-            return self.RESPONSE__INVALID_REQUEST
-        school = SchoolAdmin.objects.filter(id=school_id).first()
-        if not school:
-            return self.RESPONSE__NOT_FOUND
-        # The school's `canteen` grant (main.SchoolModule) -- the same switch as
-        # the Facilities group on the school form, so either place shows it.
-        set_school_modules(school, {"canteen": value})
-
-        if value:
-            message = "Canteen enabled. The school sees it on their next sign-in."
-        else:
-            held, _ = held_and_owing([school.id]).get(school.id, (0, 0))
-            message = "Canteen disabled. Nothing was deleted"
-            message += (
-                f"; Rs. {held:,.2f} of families' top-ups is still held on accounts and "
-                "returns with everything else if it is switched back on."
-                if held
-                else "."
-            )
-        return Response(
-            {"school": school.id, "uses_canteen": value, "message": message}
         )

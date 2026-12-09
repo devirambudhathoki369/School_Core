@@ -12,14 +12,7 @@ very next request, in every worker, with nothing to invalidate.
 from django.db import transaction
 
 from ..constants.school_modules import FLAG, MODULE_CODES
-from ..models.SchoolAdmin import SchoolAdmin
 from ..models.SchoolModule import SchoolModule
-
-# The modules that still have a column on the school, kept one release as a
-# mirror for code of the previous release (see SchoolAdmin.uses_hostel and
-# uses_mobile_app).
-_MIRRORED = ("hostel", "extra_billing", "mobile_app")
-
 
 def granted_modules(school_ids):
     """{school_id: {codes the school has}} for each of `school_ids`."""
@@ -88,7 +81,3 @@ def set_school_modules(school, chosen):
             ):
                 row.is_active = False
                 row.save(update_fields=["is_active", "updated_at"])
-    mirror = {FLAG[code]: bool(chosen[code]) for code in _MIRRORED if code in chosen}
-    if mirror:
-        # a plain UPDATE: the mirror is not a record anyone reads, so not audited
-        SchoolAdmin.objects.filter(pk=school.pk).update(**mirror)

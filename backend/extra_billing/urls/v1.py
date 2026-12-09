@@ -1,6 +1,5 @@
 from django.urls import path
 
-from ..views.ManageAccessView import ManageExtraBillingAccessView
 from ..views.PartyViews import BillingPartyView, PartyChargeView
 from ..views.PaymentViews import ExtraPaymentView
 from ..views.PostingViews import ExtraPostingView
@@ -19,9 +18,4 @@ urlpatterns = [
     # records
     path("reports", ExtraReportView.as_view(), name="extra billing records"),
     # superadmin
-    path(
-        "manage/access",
-        ManageExtraBillingAccessView.as_view(),
-        name="which schools have extra billing",
-    ),
 ]

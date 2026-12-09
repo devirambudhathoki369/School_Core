@@ -107,13 +107,15 @@ class GateTests(CanteenFixture, TestCase):
             f"IGNITE {SuperAdminAuthToken.objects.create(user=SuperAdminAccount.objects.create(username='root')).key}"
         ))
         self.top_up(300)
-        off = root.put("/canteen/manage/access", {"school": self.school.id, "uses_canteen": False}, format="json")
+        # the school form asks first, with the money families hold
+        listed = {s["id"]: s for s in root.get("/canteen/manage/access").json()["schools"]}
+        self.assertEqual((listed[self.school.id]["uses_canteen"], listed[self.school.id]["held"]), (True, 300))
+        off = root.put("/api/admins", {"id": self.school.id, "uses_canteen": False}, format="json")
         self.assertEqual(off.status_code, 200, off.content)
-        self.assertIn("300.00", off.json()["message"])  # money held is said out loud
         self.assertEqual(self.call("get", "/canteen/items").status_code, 403)  # applies at once
         listed = {s["id"]: s for s in root.get("/canteen/manage/access").json()["schools"]}
         self.assertEqual((listed[self.school.id]["uses_canteen"], listed[self.school.id]["held"]), (False, 300))
-        root.put("/canteen/manage/access", {"school": self.school.id, "uses_canteen": True}, format="json")
+        root.put("/api/admins", {"id": self.school.id, "uses_canteen": True}, format="json")
         self.assertEqual(balance(self.account().id), Decimal("300.00"))  # nothing was deleted
 
 

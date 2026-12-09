@@ -290,9 +290,6 @@ export async function getCanteenAccess() {
     const data = await __fetch(API.access);
     return { schools: asList(data?.schools), enabled: data?.enabled || 0, total: data?.total || 0 };
 }
-export async function setCanteenAccess(school, uses_canteen) {
-    return __update(API.access, { school, uses_canteen }, false);
-}
 
 /* ------------------------------------------------------------ canteen users */
 // Sign-ins that open the canteen alone. Sent as typed (`false` is a real

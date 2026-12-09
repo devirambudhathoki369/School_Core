@@ -341,11 +341,6 @@ class RegisterTests(HostelCase):
         self.assertIn(response.status_code, (400, 403, 404))
         self.assertTrue(HostelMessMenu.objects.filter(hostel=self.theirs).exists())
 
-    def test_the_provider_sees_which_schools_have_the_hostel(self):
-        provider = client_for(SuperAdminAuthToken.objects.create(user=SuperAdminAccount.objects.create(username="sa-hostel")))
-        response = self.call("get", "manage/access", client=provider)
-        self.assertEqual(response.status_code, 200)
-
 
 class ChainKeyTests(HostelCase):
     """What the database itself refuses, whatever wrote the row."""

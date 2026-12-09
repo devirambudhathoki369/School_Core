@@ -4853,7 +4853,7 @@ button.app-att-day { cursor: pointer; }
    #1F44C2 for the main button, the page you are on, what you have chosen and
    links, and marigold for the few marks on the menu. Schools used to be
    painted one of ten palettes picked by the superadmin; that choice is gone,
-   so whatever a school has stored in `ui_theme`, it is drawn as `classic`.
+   so every school is drawn as `classic`.
        classic   → Himalaya  navy menu, blue brand, marigold marks
        console   → Console   the same blue on a deeper navy menu; the
                              superadmin's alone, so the console is still told

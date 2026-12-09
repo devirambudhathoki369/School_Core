@@ -51,8 +51,7 @@ MODULES = (
     # The mobile app: students, parents, teachers and the office signing in to
     # the school's code (mobileapi/). No portal screen of its own, so nothing
     # in MODULE_VIEWS: the mobile API asks for the grant itself
-    # (mobileapi/auth.school_takes_app). Its old column, SchoolAdmin.
-    # uses_mobile_app, is written alongside it for one release.
+    # (mobileapi/auth.school_takes_app).
     ("mobile_app", "uses_mobile_app", "Mobile app", False),
 )
 

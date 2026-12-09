@@ -118,10 +118,10 @@ INSTALLED_APPS = [
     "main",  # school-management
     "accounting",  # finance-accounting
     "library",  # school-library
-    "hostel",  # school-hostel (per-school module, gated by SchoolAdmin.uses_hostel)
+    "hostel",  # school-hostel (per-school module: the `hostel` SchoolModule)
     # billing for people who are NOT students -- shutter tenants, canteen
-    # contractors, offices renting school property (gated by
-    # SchoolAdmin.uses_extra_billing)
+    # contractors, offices renting school property (the `extra_billing`
+    # SchoolModule)
     "extra_billing",
     # the school's own canteen: counter, card accounts and its own billing
     # (gated by the school's `canteen` grant in main.SchoolModule)

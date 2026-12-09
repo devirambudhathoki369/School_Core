@@ -16,7 +16,6 @@ const API = {
     postings: "/extra-billing/postings",
     payments: "/extra-billing/payments",
     reports: "/extra-billing/reports",
-    access: "/extra-billing/manage/access",
 };
 
 // A GET that failed returns an error object, not a list. Every list-shaped
@@ -98,11 +97,3 @@ export async function getExtraReport(school, type, params = {}) {
     return __fetch(API.reports, { school, type, ...params });
 }
 
-/* --------------------------------------------------------------- superadmin */
-export async function getExtraBillingAccess() {
-    const data = await __fetch(API.access);
-    return { schools: asList(data?.schools), enabled: data?.enabled || 0, total: data?.total || 0 };
-}
-export async function setExtraBillingAccess(school, uses_extra_billing) {
-    return __update(API.access, { school, uses_extra_billing });
-}

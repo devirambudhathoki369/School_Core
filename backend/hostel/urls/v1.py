@@ -13,7 +13,6 @@ from ..views.HostelViews import (
     HostelRoomView,
     HostelView,
 )
-from ..views.ManageAccessView import ManageHostelAccessView
 from ..views.OperationViews import (
     HostelAttendanceView,
     HostelComplaintView,
@@ -60,9 +59,4 @@ urlpatterns = [
     path("dashboard", HostelDashboardView.as_view(), name="hostel dashboard"),
     path("reports", HostelReportsView.as_view(), name="hostel reports"),
     # superadmin
-    path(
-        "manage/access",
-        ManageHostelAccessView.as_view(),
-        name="which schools have the hostel module",
-    ),
 ]
