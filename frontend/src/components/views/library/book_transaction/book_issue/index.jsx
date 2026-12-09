@@ -47,7 +47,8 @@ function BookIssueForm({ userType, selectedUser }) {
         setBookIssueData(data);
         setExtraInfo({
             username: selectedUser.name,
-            booktitle: book.title,
+            // the book search answers with the copy's book as `b_title`
+            booktitle: book.b_title ?? book.title,
         });
     }
 
