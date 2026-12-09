@@ -1,22 +1,22 @@
 # Batch-Aware Academic-Year Closing — Design
 
-Status: **design / not built.** Extends the manual 2082→2083 rollover we ran for
-Nawa Nepal (school 56) on 2026-07-12 into a repeatable, batch-aware year-end.
+Status: **design / not built.** Turns the manual rollover
+(`rollover_academic_year`) into a repeatable, batch-aware year-end.
 
 Related: `main/management/commands/rollover_academic_year.py` (the financial close
 we already run), `AcademicYearCloseView`, `main/methods/academicYear.py`
-(`gen_class_key`), `main/models/Batch.py`, `DEPLOYMENT_BATCH.md`.
+(`gen_class_key`), `main/models/Batch.py`.
 
 ---
 
 ## 1. The problem, precisely
 
 Higher-ed programs are a **shared clock**: every level of a course maps to *one*
-academic year. For Nawa Nepal after the roll:
+academic year. For a four-year program after the roll:
 
 ```
 el4c10y1 ─┐
-el4c10y2 ─┼─► EDUCATION 2083 (id 256, OPEN)      # one AY, all four levels
+el4c10y2 ─┼─► EDUCATION 2083 (OPEN)      # one AY, all four levels
 el4c10y3 ─┤
 el4c10y4 ─┘
 ```
@@ -51,8 +51,8 @@ becomes one gated command instead of four manual steps.
 
 ### 3.1 Data
 - **`ClassInfo.batch` gets stamped** on every higher-ed class row (it exists,
-  nullable, already in `unique_together`; today it is NULL for school 56).
-  Nawa Nepal mapping: Y1→batch2082, Y2→batch2081, Y3→batch2080, Y4→batch2079.
+  nullable, already in `unique_together`; until then it is NULL).
+  For example: Y1→batch2082, Y2→batch2081, Y3→batch2080, Y4→batch2079.
 - **`Batch.current_year` / `current_semester`** is the cohort's live position; it
   advances on promotion, not on close.
 - Fees/exams unaffected: `batch` is intentionally **out of `CLASS_DETAILS_FIELDS`**,
@@ -63,7 +63,7 @@ becomes one gated command instead of four manual steps.
 > `el4c10y1` → AY resolution would return None → billing breaks. Stamping MUST be
 > paired with **mirroring the mapping to the new key** (keep the old key too, so
 > nothing that still reads the bare key breaks). This is the `backfill_batches` /
-> `mirror_mapping_to_batch_key` path from `DEPLOYMENT_BATCH.md`, run dry-run first.
+> `mirror_mapping_to_batch_key` path, run dry-run first.
 
 ### 3.2 The annual roll (one command, dry-run first)
 

@@ -205,7 +205,7 @@ def write_school_backup(output, school_id):
             pending = {m: ids for m, ids in following.items() if ids}
 
         manifest = {
-            "format": "smsys-school-backup", "version": 2,
+            "format": "schoolcore-school-backup", "version": 2,
             "created_at": timezone.now().isoformat(),
             # The facilities the school had at the time, read in the same
             # snapshot -- its main.schoolmodule rows in data.json say the same.

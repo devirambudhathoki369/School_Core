@@ -1,4 +1,4 @@
-## Name: SchoolCore (formerly CentEducation) [By: Cent It Solutions]
+## Name: SchoolCore
 
 ### Description:
 
@@ -27,13 +27,6 @@
       - Monitoring: sentry-sdk
     - Database:
       - Postgre SQL (Django ORM + psycopg2)
-
----
-
-- Server:
-  - Provider: prabhuhost.com (portal.prabhuhost.com)
-  - project path: /root/home/centit/projects/smsys.backend
-  - names used: backend.nirsabi.com, smsys.backend
 
 ---
 

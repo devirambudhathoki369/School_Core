@@ -99,7 +99,7 @@ class EndpointSecurityTests(TestCase):
                 continue
             for headers in ({}, {'HTTP_ORIGIN': 'https://untrusted.example'}):
                 client = APIClient()
-                client.cookies['smsys'] = self.tokens['AdminTokenAuthentication']
+                client.cookies['schoolcore'] = self.tokens['AdminTokenAuthentication']
                 with self.subTest(path=path, method=method, headers=headers):
                     response = self.call(client, path, method, {'school': self.school.pk}, **headers)
                     self.assertIn(response.status_code, (401, 403), response.content)

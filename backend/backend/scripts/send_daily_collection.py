@@ -17,7 +17,6 @@ django.setup()
 
 from django.db.models import Q
 from main.methods.collections import collection_totals
-import json
 from main.views.sms.SMSTemplateMixin import SMSTemplateMixin
 from main.views.sms import placeholders as PH
 from main.models.Invoice import StudentInvoice
@@ -27,15 +26,12 @@ from main.methods.nepaliDatetime import ndt_today
 
 
 class SendDailyCollectionToShareholders(SMSTemplateMixin):
-    FILENAME = "./shareholders.json"
     shareholders_list = {}
     today = None
     TEMPLATE = "Today's Collection Point of {school_name}: " + PH.Balance_Amount_PH
 
     def __init__(self, target_date=None) -> None:
-        # Recipients now live in the DB (superadmin-managed Shareholder model).
-        # Fall back to the legacy shareholders.json only if the table is empty,
-        # so nothing breaks before/after the one-time import.
+        # Recipients are the superadmin-managed Shareholder rows.
         self.shareholders_list = self._load_recipients()
         # target_date (Nepali "YYYY-MM-DD") lets us re-send a missed day;
         # defaults to today so the daily cron is unchanged.
@@ -58,11 +54,7 @@ class SendDailyCollectionToShareholders(SMSTemplateMixin):
                 label, {"profile": school_id, "contacts": []}
             )
             entry["contacts"].append(contact)
-        if recipients:
-            return recipients
-        # Legacy fallback: read the JSON file if the DB has no shareholders yet.
-        with open(self.FILENAME, "r") as file:
-            return json.load(file)
+        return recipients
 
     def prepareCollections(self):
         schools = {}

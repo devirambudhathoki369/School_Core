@@ -126,7 +126,7 @@ class StaffStandingTests(StandingCase):
         account, person = self.staff("restore")
         token = StaffAuthToken.issue(account)
         client = APIClient()
-        client.cookies["smsys"] = token.key
+        client.cookies["schoolcore"] = token.key
         self.assertEqual(client.get("/auth/staff/obtain").json()["user"]["username"], "restore")
         Staff.objects.filter(pk=person.pk).update(status=DEPARTED)
         self.assertEqual(client.get("/auth/staff/obtain").json(), {"message": "User not found!"})

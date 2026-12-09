@@ -1,12 +1,12 @@
-# Attendance API (CentIT)
+# Attendance API
 
 Notes for wiring up the mobile app so a logged-in staff member or student can see
 their own attendance. There's really one endpoint you care about; the rest is
 just logging in to get a token.
 
-Base URL is `https://backend.nirsabi.com`. That's the backend — `nirsabi.com` on
-its own is the website and will 404 any `/api/...` call, so make sure you're
-hitting the `backend.` host.
+Base URL is your SchoolCore server's API address (written `$SERVER` below).
+The website's own address will 404 any `/api/...` call, so make sure you're
+hitting the backend's host.
 
 All dates in and out are **Bikram Sambat** (`YYYY-MM-DD`), not Gregorian. The
 login response hands you today's BS date so you don't have to compute it.
@@ -123,12 +123,12 @@ like they'd already left.
 ## Quick test with curl
 
 ```bash
-TOKEN=$(curl -s -X POST https://backend.nirsabi.com/auth/staff/signin \
+TOKEN=$(curl -s -X POST "$SERVER/auth/staff/signin" \
   -H "Content-Type: application/json" \
   -d '{"username":"USERNAME","password":"PASSWORD"}' \
   | python3 -c "import sys,json; print(json.load(sys.stdin)['user']['token'])")
 
-curl -s -X POST https://backend.nirsabi.com/api/attendance/me \
+curl -s -X POST "$SERVER/api/attendance/me" \
   -H "Authorization: IGNITE $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"start_date":"2082-01-01","end_date":"2082-02-16"}'

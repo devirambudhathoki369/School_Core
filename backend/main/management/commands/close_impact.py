@@ -207,7 +207,7 @@ class Command(BaseCommand):
     def _resolve_ay(self, school_id, ci):
         """Current academic year id for a class. Tries the batch-aware key first
         (gen_class_key), then falls back to the pre-batch key — batch-stamped
-        classes (e.g. Nawa Nepal) often only have a mapping on the non-batch key,
+        classes (higher-ed programs) often only have a mapping on the non-batch key,
         so the batch-aware lookup alone returns None and hides the real sweep."""
         for key in (gen_class_key(ci), gen_class_key_no_batch(ci)):
             if not key:

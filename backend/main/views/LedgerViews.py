@@ -1270,9 +1270,8 @@ class LedgerView(SecuredAPIView):
         a title whose fee months exclude the period, or one they already hold
         from an earlier posting. When that leaves nothing, the row still went
         out with `details: {}` and `total: 0`, and landed in the student's
-        ledger as a dated entry with no particulars and no amount. School 69
-        (Divine Pathshala Dang) collected 2,393 of them; 10,303 exist across
-        all schools. They change no balance, but a parent reading the ledger
+        ledger as a dated entry with no particulars and no amount. They
+        change no balance, but a parent reading the ledger
         sees a page of phantom charges and a cashier reads them as a double
         posting.
 

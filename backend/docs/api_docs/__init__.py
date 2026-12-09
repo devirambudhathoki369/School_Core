@@ -8,7 +8,7 @@ import re
 from account.auth.Authentication import AdminTokenAuthentication
 
 
-class SMSysSchemaGenerator(OpenAPISchemaGenerator):
+class SchoolCoreSchemaGenerator(OpenAPISchemaGenerator):
     version_pattern = re.compile(r"/v\d+/")
 
     def pathValidates(self, path):
@@ -22,15 +22,14 @@ class SMSysSchemaGenerator(OpenAPISchemaGenerator):
 
 schema_view = get_schema_view(
     openapi.Info(
-        title="SMSys API Documentation",
+        title="SchoolCore API Documentation",
         default_version="v1",
         description="",
         terms_of_service="https://www.google.com/policies/terms/",
-        contact=openapi.Contact(email="centit@gmail.com"),
         license=openapi.License(name="BSD License"),
     ),
     public=False,
     permission_classes=(permissions.IsAuthenticated,),
     authentication_classes=(AdminTokenAuthentication,),
-    generator_class=SMSysSchemaGenerator,
+    generator_class=SchoolCoreSchemaGenerator,
 )

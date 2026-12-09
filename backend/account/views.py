@@ -364,8 +364,8 @@ class LoginView(APIView):
                 #
                 res = Response(message, status=status.HTTP_200_OK)
                 if token:
-                    # A `domain` was computed here ("smsys.vercel.app", or
-                    # ".nirsabi.com") and then never passed to `set_cookie` —
+                    # A `domain` was computed here (a parent domain) and then
+                    # never passed to `set_cookie` —
                     # dead code that read as if the cookie were being scoped to
                     # a parent domain when it has always been host-only. Removed
                     # rather than wired up: host-only is the tighter of the two,

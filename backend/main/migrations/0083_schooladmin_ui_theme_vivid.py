@@ -13,6 +13,6 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='schooladmin',
             name='ui_theme',
-            field=models.CharField(blank=True, choices=[('classic', 'Classic — the teal look the system has always had'), ('vivid', 'CentIT Colour — deep teal rail, saturated cards, gradient headers'), ('daylight', 'Daylight Blue — light blue page, solid blue sidebar, tinted summary cards'), ('evergreen', 'Evergreen — deep green sidebar with white cards and green accents')], default='classic', max_length=24),
+            field=models.CharField(blank=True, choices=[('classic', 'Classic — the teal look the system has always had'), ('vivid', 'Vivid colour — deep teal rail, saturated cards, gradient headers'), ('daylight', 'Daylight Blue — light blue page, solid blue sidebar, tinted summary cards'), ('evergreen', 'Evergreen — deep green sidebar with white cards and green accents')], default='classic', max_length=24),
         ),
     ]

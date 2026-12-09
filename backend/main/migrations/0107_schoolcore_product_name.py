@@ -2,12 +2,9 @@
 
 from django.db import migrations, models
 
-# Rows that still hold exactly what the system wrote are moved to the new
-# name and the new attendance addresses; anything a superadmin has edited is
-# left alone. The old `app.*` addresses keep opening either way -- they are
-# aliases in the frontend's view map.
-OLD_PRODUCT = "CentEducation · School Management System"
-NEW_PRODUCT = "SchoolCore · School Management System"
+# Guides that still point at the old attendance addresses move to the new
+# ones; the old `app.*` addresses keep opening either way -- they are aliases
+# in the frontend's view map.
 MOVED_VIEWS = {
     "app.attendance.entry": "attendance.entry",
     "app.rfid.attd-logs": "attendance.rfid.attd-logs",
@@ -15,14 +12,12 @@ MOVED_VIEWS = {
 
 
 def forwards(apps, schema_editor):
-    apps.get_model("main", "SupportInfo").objects.filter(product=OLD_PRODUCT).update(product=NEW_PRODUCT)
     Guide = apps.get_model("main", "Guide")
     for old, new in MOVED_VIEWS.items():
         Guide.objects.filter(view=old).update(view=new)
 
 
 def backwards(apps, schema_editor):
-    apps.get_model("main", "SupportInfo").objects.filter(product=NEW_PRODUCT).update(product=OLD_PRODUCT)
     Guide = apps.get_model("main", "Guide")
     for old, new in MOVED_VIEWS.items():
         Guide.objects.filter(view=new).update(view=old)

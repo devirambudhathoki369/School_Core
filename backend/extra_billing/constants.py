@@ -2,7 +2,7 @@
 
 Kept in ONE place because three layers have to agree on every number here — the
 model's `choices`, the view that labels a row for a report, and the frontend's
-dropdowns (`smsys/src/configs/extra_billing.js`). When you change one file,
+dropdowns (`frontend/src/configs/extra_billing.js`). When you change one file,
 change the other.
 """
 
@@ -41,7 +41,7 @@ PAYMENT_MODES = (
 )
 
 # ------------------------------------------------------------------- months
-# Nepali months, 1 = Baisakh. Matches smsys/src/components/inputs/options/months.js.
+# Nepali months, 1 = Baisakh. Matches frontend/src/components/inputs/options/months.js.
 MONTHS = (
     (1, "baisakh"), (2, "jestha"), (3, "ashad"), (4, "shrawn"),
     (5, "bhadra"), (6, "ashoj"), (7, "kartik"), (8, "mangsir"),

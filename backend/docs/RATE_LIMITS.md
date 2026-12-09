@@ -7,7 +7,7 @@ cannot be left without one. A limit that is reached answers `429` with
 
 The counts live in the cache, which is Redis in production (`REDIS_URL`), so
 every worker shares them. The caller's address is the one DRF finds with
-`NUM_PROXIES` (Cloudflare and nginx in front: 2). See the comment by
+`NUM_PROXIES` (1 for nginx alone, as in compose.yaml; 2 with a CDN in front). See the comment by
 `REST_FRAMEWORK` in `backend/settings.py` before changing the proxy chain.
 
 ## Portal API (`/auth/`, `/api/`, `/accounting/`, …)

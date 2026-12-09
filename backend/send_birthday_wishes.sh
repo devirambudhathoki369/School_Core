@@ -8,6 +8,7 @@
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR" || exit 1
 
-VENV=/root/home/manish404/.virtualenvs/smsysvenv/bin/python
+# the backend's Python; set PYTHON if it lives elsewhere
+VENV="${PYTHON:-$DIR/.venv/bin/python}"
 # Pass through args (e.g. --dry-run).
 "$VENV" manage.py send_birthday_wishes "$@"

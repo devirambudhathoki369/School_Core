@@ -26,12 +26,13 @@ from ..models.SchoolAdmin import SchoolAdmin
 from ..models.superadmin.AppListing import SchoolAppListing
 
 
-# The publisher is the same legal entity for every build — the schools are
-# licensees, not developers, and Play shows Cent IT as the developer on all of
-# them. Only the app's own name and description change per school.
-DEVELOPER_NAME = "Cent IT Solution Pvt. Ltd."
-DEVELOPER_EMAIL = "centit37@gmail.com"
-DEVELOPER_WEBSITE = "https://nirsabi.com"
+# The publisher is the same for every build — the schools are licensees, not
+# developers. Only the app's own name and description change per school.
+# SchoolCore's own email and website go here once they are decided; until
+# then the policy shows only the name.
+DEVELOPER_NAME = "SchoolCore"
+DEVELOPER_EMAIL = ""
+DEVELOPER_WEBSITE = ""
 DEFAULT_APP_NAME = "SchoolCore"
 
 

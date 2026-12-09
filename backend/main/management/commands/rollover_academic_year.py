@@ -6,7 +6,7 @@ wherever it reconciles, so continuing juniors keep showing their live fees under
 the real fee titles.
 
 Why this exists (and why the built-in close is not enough here):
-Nawa Nepal / Tulsipur style programs are a SHARED CLOCK -- every year-level maps
+Higher-ed programs are a SHARED CLOCK -- every year-level maps
 to one academic year. The built-in AcademicYearCloseView (a) can only sweep every
 student's balance into a `{ob: net}` opening-balance row, which the payment screen
 renders as "old dues", and (b) is blocked by the continuing-cohort guard because

@@ -23,7 +23,7 @@ class BackupBusy(Exception):
 
 
 def directory():
-    root = Path(getattr(settings, "DATABASE_BACKUP_DIR", Path(tempfile.gettempdir()) / "smsys-database-backups"))
+    root = Path(getattr(settings, "DATABASE_BACKUP_DIR", Path(tempfile.gettempdir()) / "schoolcore-database-backups"))
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     return root
 
@@ -72,14 +72,14 @@ def _generate(root, job, info, lock):
         with open(root / f"{job}.partial", "w+b") as output:
             if info["scope"] == "school":
                 manifest = write_school_backup(output, info["school"])
-                info["filename"] = f"smsysdb_school_{info['school']}_{timestamp}.zip"
+                info["filename"] = f"schoolcore_school_{info['school']}_{timestamp}.zip"
                 info["content_type"] = "application/zip"
                 info["missing_files"] = len(manifest["missing_files"])
                 info["records"] = sum(manifest["record_counts"].values())
                 info["files"] = len(manifest["files"])
             else:
                 extension = write_full_backup(output, settings.DATABASES["default"])
-                info["filename"] = f"smsysdb_full_{timestamp}.{extension}"
+                info["filename"] = f"schoolcore_full_{timestamp}.{extension}"
                 info["content_type"] = "application/gzip"
             info["bytes"] = os.fstat(output.fileno()).st_size
         (root / f"{job}.partial").replace(root / f"{job}.data")

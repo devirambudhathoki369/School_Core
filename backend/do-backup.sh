@@ -1,22 +1,20 @@
 #!/bin/bash
-# Daily DB backup — rewritten 2026-07-04 after the 2026-07-03 outage:
-# the old version wrote a ~2GB uncompressed .json to disk before gzipping,
-# which filled the disk and killed PostgreSQL mid-write. Now everything
-# streams, and the script refuses to run when the disk is nearly full.
+# Daily database backup, run by cron.
 #
-# 2026-08-19: the .json.gz history was never pruned, so it had grown to 11GB
-# (158 files back to March) on a 38GB disk — the same disk that has to hold
-# PostgreSQL. Retention added below. The whole history was mirrored off-box
-# first; the point of retention is that it can never build back up.
+# Everything streams, so no uncompressed dump ever touches the disk; the script
+# refuses to start when the disk is nearly full; and old files are pruned, so
+# the backups can never fill the disk PostgreSQL lives on.
 #
-# NOTE: this file is tracked in the repo. It lives on the box only because
-# cron calls it, but a server-only copy is one `git clean` from gone (see the
-# config/gunicorn.py incident), and nothing would have told us it vanished.
+# Settings, all optional: PYTHON (the backend's Python), BACKUP_DIR,
+# POSTGRES_NAME (the database), BACKUP_PASSPHRASE_FILE.
 
-cd /root/home/manish404/projects/smsys.backend || exit 1
-source ../../.virtualenvs/smsysvenv/bin/activate
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$DIR" || exit 1
+PYTHON="${PYTHON:-$DIR/.venv/bin/python}"
+DB_NAME="${POSTGRES_NAME:-schoolcore}"
 
-BACKUP_DIR="../../.backups"
+BACKUP_DIR="${BACKUP_DIR:-$DIR/../.backups}"
+mkdir -p "$BACKUP_DIR"
 TODAY=$(date +%F)
 
 # Backups leave this box, so they should not be readable without a passphrase.
@@ -36,7 +34,7 @@ fi
 # guard: never start a backup that could fill the disk again
 FREE_MB=$(df -Pm / | awk 'NR==2 {print $4}')
 if [ "$FREE_MB" -lt 700 ]; then
-  ./send-discord-alert.sh "🚨 **Backup SKIPPED** — only ${FREE_MB}MB free on /. Free up space, PostgreSQL dies if the disk fills (2026-07-03)."
+  ./send-discord-alert.sh "🚨 **Backup SKIPPED** — only ${FREE_MB}MB free on /. Free up space, PostgreSQL dies if the disk fills."
   exit 1
 fi
 
@@ -44,7 +42,7 @@ fi
 #    streamed straight into gzip — uncompressed JSON never touches the disk.
 JSON_OUT="$BACKUP_DIR/$TODAY.json.gz$SEALED"
 set -o pipefail
-python manage.py dumpdata \
+"$PYTHON" manage.py dumpdata \
   --exclude auth.permission \
   --exclude contenttypes \
   --natural-foreign \
@@ -60,11 +58,11 @@ fi
 # 2) Physical PostgreSQL backup (exact full restore incl. schema/indexes),
 #    compressed as it writes. Keeps the last 7 pgdump-* files; prunes ONLY
 #    files this job itself created — never touches the .json.gz history.
-#    Restore: pg_restore -U postgres -d sm_sys_db --clean --if-exists <file>
-#    An encrypted one: gpg -d ... <file> | pg_restore -U postgres -d sm_sys_db --clean --if-exists
+#    Restore: pg_restore -U postgres -d <database> --clean --if-exists <file>
+#    An encrypted one: gpg -d ... <file> | pg_restore -U postgres -d <database> --clean --if-exists
 PG_OUT="$BACKUP_DIR/pgdump-$TODAY.dump$SEALED"
 set -o pipefail
-if (cd /tmp && sudo -u postgres pg_dump -Fc -Z 6 sm_sys_db) | seal > "$PG_OUT"; then
+if (cd /tmp && sudo -u postgres pg_dump -Fc -Z 6 "$DB_NAME") | seal > "$PG_OUT"; then
   set +o pipefail
   ls -1t "$BACKUP_DIR"/pgdump-*.dump* 2>/dev/null | grep -v '\.failed$' | tail -n +8 | xargs -r rm --
 else

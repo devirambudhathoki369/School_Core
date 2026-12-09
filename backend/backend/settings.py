@@ -212,7 +212,7 @@ CACHES = (
     {
         "default": {
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-            "LOCATION": "smsys-dev-cache",
+            "LOCATION": "schoolcore-dev-cache",
         }
     }
     if DEBUG
@@ -387,8 +387,8 @@ if not DEBUG:
     # The frontend must be able to read this one to echo it back as a header,
     # so it cannot be HttpOnly — that is how Django's CSRF protection works.
     CSRF_COOKIE_HTTPONLY = False
-    # The frontend is a different origin (nirsabi.com → backend.nirsabi.com),
-    # so these have to survive a cross-site request the way the auth cookie
+    # The frontend is a different origin (the site and its api. host), so
+    # these have to survive a cross-site request the way the auth cookie
     # already does. `None` REQUIRES `Secure`, which is set above.
     SESSION_COOKIE_SAMESITE = "None"
     CSRF_COOKIE_SAMESITE = "None"
@@ -470,16 +470,15 @@ ENFORCE_ORIGIN_CHECK = (
 # Which client address a rate limit counts against. DRF reads X-Forwarded-For,
 # and with NUM_PROXIES unset it uses the WHOLE header — which the client writes
 # its own first entries of — so every request could claim a fresh address and
-# no per-client limit held. backend.nirsabi.com is Cloudflare-proxied
-# (frontend/deploy/nginx-backend-internal.conf), so the chain is
-# client → Cloudflare → nginx → gunicorn: Cloudflare appends the real client,
-# nginx appends the Cloudflare edge. Two hops, so the client is the
-# second-to-last entry; counting the last one would lump every user behind the
-# same Cloudflare edge into one bucket. Set NUM_PROXIES if the chain changes.
+# no per-client limit held. SchoolCore's own setup (compose.yaml) puts one
+# nginx in front of gunicorn, so the client is the last entry: NUM_PROXIES=1.
+# Set it to the number of proxies that append to the header: 2 behind a CDN
+# and nginx. Too high a number lets a client pick its own address; too low
+# lumps everyone behind the same proxy into one bucket.
 # Only throttles read this (the sign-in lockout is keyed on username).
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "main.views.errors.api_exception_handler",
-    "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "2") or 0),
+    "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "1") or 0),
     # The mobile API's OpenAPI 3 schema (mobileapi/schema.py). The portal's
     # docs come from drf-yasg, which does not read this setting.
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",

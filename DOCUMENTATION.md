@@ -1,8 +1,8 @@
-# CentEducation — School Management System
+# SchoolCore — School Management System
 
 ### Complete Functional Specification, Data Model & Security Reference
 
-> **Purpose.** A complete, feature-by-feature description of the CentEducation platform:
+> **Purpose.** A complete, feature-by-feature description of the SchoolCore platform:
 > what every part does, who uses it, the rules and edge cases behind it, the exact data it
 > stores, and **how access and security work**. Grounded in the actual codebase
 > (Django/DRF + Next.js + PostgreSQL), not a generic template.
@@ -38,13 +38,13 @@
 17. [Threat model & security blueprint for the next system](#17-threat-model--security-blueprint-for-the-next-system)
 18. [Product/architecture recommendations for the next system](#18-productarchitecture-recommendations-for-the-next-system)
 19. [Business rules & invariants (preserve these in the rebuild)](#19-business-rules--invariants-preserve-these-in-the-rebuild)
-20. [Appendix: running the reference implementation](#20-appendix-running-the-reference-implementation)
+20. [Appendix: running it](#20-appendix-running-it)
 
 ---
 
 ## 1. Product overview
 
-**CentEducation** (vendor: _Cent IT Solutions_) is a **multi-tenant** school management
+**SchoolCore** is a **multi-tenant** school management
 platform. One deployment serves many schools; each school ("School Admin") is an isolated
 tenant with its own students, staff, finances, and settings. It digitises school workflows
 end-to-end:
@@ -158,10 +158,10 @@ Each role has its **own account table** and **own token table** (tokens never co
   device is auto-subscribed to its school's FCM topic (one topic send reaches all).
 - Response returns the token **and** a role-appropriate **profile** (admin → school profile;
   staff → profile incl. `permissions`; student → student profile).
-- The token is also set as an **httpOnly, Secure, SameSite=None cookie** `smsys` (3-day
-  life), domain auto-switching between the Vercel domain and `.nirsabi.com`.
+- The token is also set as an **httpOnly, Secure, SameSite=None cookie** `schoolcore`
+  (3-day life), host-only.
 - **Super Admin login** can also elevate a Django **superuser**.
-- **Token scheme:** `Authorization: IGNITE <token>` (custom keyword) **or** the `smsys`
+- **Token scheme:** `Authorization: IGNITE <token>` (custom keyword) **or** the `schoolcore`
   cookie. 40-char hex, one token model per role.
 - **Token validation** `GET /auth/obtain` (+per-role) restores a session on app load.
 - **Password change** `PUT /auth/change_password` **deletes the token** (forces re-login).
@@ -733,7 +733,7 @@ issue/due/return dates and fines (via `lib_fine` title + preferences).
   collection with its own receipt series ("C-n" per school and fiscal year); reports, dues, printed
   bills, an app reminder and the kitchen's meal count; canteen users. It is its own billing:
   nothing posts to the student fee ledger or fee bills. Switching it off deletes nothing.
-- **Database backup** `/api/backup` — DB backup; seed dump in repo (`smsysdb_*.dump`).
+- **Database backup** `/api/backup` — DB backup, downloaded as `schoolcore_*`.
 - **Monitoring** `/__live_usage__/` (CPU/memory/disk, media sizes, app status); Sentry both
   ends.
 
@@ -741,7 +741,7 @@ issue/due/return dates and fines (via `lib_fine` title + preferences).
 
 ## 16. Complete API surface
 
-> Auth: `Authorization: IGNITE <token>` or the `smsys` cookie; `/api`, `/accounting`,
+> Auth: `Authorization: IGNITE <token>` or the `schoolcore` cookie; `/api`, `/accounting`,
 > `/library`, `/rfid` admin routes require an authenticated, school-scoped token.
 
 - **/auth:** signin, change_password, profile, account_update, obtain,
@@ -1014,7 +1014,7 @@ issue/due/return dates and fines (via `lib_fine` title + preferences).
   The receipt's entry time and "deleted by" come from the same rows
   (`main/methods/invoiceAudit.py`); a bill changed outside the portal has no row, so it
   names nobody. **One browser holds one sign-in:** every role signs in to the one
-  `smsys` cookie, so a second tab signed in as another account makes every tab act as
+  `schoolcore` cookie, so a second tab signed in as another account makes every tab act as
   the latest one. `/auth/<role>/obtain` then answers 200 with no `user` (or with the
   other account's user on the same portal); the portal compares that with the account
   on screen each time a tab regains focus and reloads a stale tab (to the sign-in form
@@ -1027,34 +1027,29 @@ issue/due/return dates and fines (via `lib_fine` title + preferences).
 
 ---
 
-## 20. Appendix: running the reference implementation
+## 20. Appendix: running it
 
-> Condensed operational notes for the existing codebase (previous content of this file).
-> The new system will supersede this with its own setup docs. **Keep this document local —
-> it is not pushed to GitHub.**
+**Repo layout:**
 
-**Repo layout** (`/home/acer/Desktop/Django/Cent-New`):
-
-- `smsys.backend/` — Django backend (apps `account`, `main`, `accounting`, `library`,
-  `rfid`, `monitor`; project in `backend/`; helpers in `customs/`; docs in `docs/`).
-- `smsys/` — Next.js frontend.
-- `smsysdb_*.dump` — PostgreSQL seed dump.
+- `backend/` — Django backend (apps `account`, `main`, `accounting`, `library`,
+  `rfid`, `monitor`; project in `backend/backend/`; helpers in `customs/`; docs in `docs/`).
+- `frontend/` — Next.js frontend.
+- `mobile/` — the Expo phone app.
 - `codechanges.md`, `dbchanges.md`, `queries.md` — historical change/query notes.
 
 **Run (dev):**
 
 ```bash
-# Backend (from smsys.backend, venv active)
+# Backend (from backend/, venv active)
 python manage.py migrate
 python manage.py runserver 0.0.0.0:8000
-# Frontend (from smsys)
+# Frontend (from frontend/)
 npm install && npm run dev   # http://localhost:3000
 ```
 
-PostgreSQL must be running; backend env `smsys.backend/.env`, frontend `smsys/.env.local`.
+PostgreSQL must be running; backend env `backend/.env`, frontend `frontend/.env.local`.
 
-**Production:** Gunicorn; project path `/root/home/centit/projects/smsys.backend`; served as
-`backend.nirsabi.com`; reload the gunicorn service after deploy.
+**Deployment:** see `docker setup.md` (Gunicorn behind nginx).
 
 **Live API docs:** Swagger `/api/docs/`, ReDoc `/api/redoc/`.
 

@@ -39,7 +39,7 @@ class ContinuingCohortGuardMixin:
 
     Why COURSE-scoped, not batch-scoped: schools model cohorts two ways — one
     batch progressing through the levels over time, OR one batch per level
-    (Nawa Nepal: batch5=yr1, batch4=yr2, …). At any snapshot both look identical
+    (e.g. batch5=yr1, batch4=yr2, …). At any snapshot both look identical
     (one live batch per level), so "is there a higher level of this COURSE still
     running" is the signal that works for both; a batch-scoped check misses the
     one-batch-per-level layout entirely.

@@ -140,11 +140,11 @@ class DatabaseBackupView(SecuredAPIView):
         try:
             if scope == "school":
                 write_school_backup(output, school_id)
-                filename = f"smsysdb_school_{school_id}_{timestamp}.zip"
+                filename = f"schoolcore_school_{school_id}_{timestamp}.zip"
                 content_type = "application/zip"
             else:
                 extension = write_full_backup(output, settings.DATABASES["default"])
-                filename = f"smsysdb_full_{timestamp}.{extension}"
+                filename = f"schoolcore_full_{timestamp}.{extension}"
                 content_type = "application/gzip"
         except Exception:
             output.close()

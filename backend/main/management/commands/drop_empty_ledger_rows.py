@@ -10,7 +10,6 @@ with **no particulars and no amount**.
 They change no balance — every dues and revenue calculation sums `details`, and
 there is nothing in it to sum. What they do is make a parent reading the ledger
 see a page of phantom charges, and a cashier read them as a double posting.
-Divine Pathshala Dang (school 69) reported exactly that.
 
 Both halves of the leak are now closed — the client no longer builds such a row
 (`methods/payment/ledger.js`) and the API drops one that arrives anyway

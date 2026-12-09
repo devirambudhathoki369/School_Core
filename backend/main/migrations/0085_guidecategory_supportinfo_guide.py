@@ -30,8 +30,8 @@ class Migration(migrations.Migration):
             name='SupportInfo',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(default='Cent IT Solutions Pvt. Ltd.', max_length=120)),
-                ('product', models.CharField(blank=True, default='CentEducation · School Management System', max_length=160)),
+                ('name', models.CharField(default='SchoolCore', max_length=120)),
+                ('product', models.CharField(blank=True, default='SchoolCore · School Management System', max_length=160)),
                 ('address', models.CharField(blank=True, default='', max_length=200)),
                 ('open_days', models.CharField(blank=True, default='Sunday – Friday', max_length=80)),
                 ('open_time', models.CharField(blank=True, default='9:00 AM – 5:00 PM', max_length=80)),

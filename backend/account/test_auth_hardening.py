@@ -70,7 +70,7 @@ class AuthenticationRegressionTests(TestCase):
 
     def test_cookie_logout_requires_origin_but_native_header_does_not(self):
         browser = APIClient()
-        browser.cookies['smsys'] = self.token
+        browser.cookies['schoolcore'] = self.token
         self.assertEqual(browser.post('/auth/logout', {'role': 'admin'}, format='json').status_code, 403)
         self.assertEqual(browser.post('/auth/logout', {'role': 'admin'}, format='json', HTTP_ORIGIN='http://testserver').status_code, 200)
 

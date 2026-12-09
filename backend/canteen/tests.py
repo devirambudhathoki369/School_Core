@@ -603,7 +603,7 @@ class CanteenUserTests(CanteenFixture, TestCase):
         browser = APIClient()
         res = browser.post("/auth/canteen/signin", {"username": "counter01", "password": self.PASSWORD}, format="json")
         token = res.json()["user"]["token"]
-        self.assertEqual(browser.cookies["smsys"].value, token)   # the portal's session cookie
+        self.assertEqual(browser.cookies["schoolcore"].value, token)   # the portal's session cookie
         out = browser.post("/auth/logout", {"role": "canteen"}, format="json", HTTP_ORIGIN="http://testserver")
         self.assertEqual(out.status_code, 200, out.content)
         self.assertFalse(CanteenUserToken.objects.filter(key=token).exists())

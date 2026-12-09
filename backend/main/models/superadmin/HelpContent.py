@@ -42,7 +42,7 @@ def _default_checklist():
 class SupportInfo(Model):
     """Who to contact, and how. One row, always id=1."""
 
-    name = CharField(max_length=120, default="Cent IT Solutions Pvt. Ltd.")
+    name = CharField(max_length=120, default="SchoolCore")
     product = CharField(
         max_length=160, blank=True, default="SchoolCore · School Management System"
     )

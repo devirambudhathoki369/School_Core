@@ -2,7 +2,7 @@
 
 Kept in ONE place because three layers have to agree on every one of these
 numbers — the model's `choices`, the serializer that labels a row for a report,
-and the frontend's dropdowns (`smsys/src/configs/hostel.js`). A number that
+and the frontend's dropdowns (`frontend/src/configs/hostel.js`). A number that
 means "vacated" in the database and "transferred" on screen is the kind of bug
 that is only ever found in a fee dispute.
 """

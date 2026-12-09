@@ -1,6 +1,6 @@
-# CentIT — Queries & Conceptual Logic Notes
+# SchoolCore — Queries & Conceptual Logic Notes
 
-This document captures investigated conceptual questions about the CentIT system, answered directly from the **source code** (not from `DOCUMENTATION.md`). Each section preserves: the original question, what was inspected in code, and the logic conclusion.
+This document captures investigated conceptual questions about the SchoolCore system, answered directly from the **source code** (not from `DOCUMENTATION.md`). Each section preserves: the original question, what was inspected in code, and the logic conclusion.
 
 > Companion to `DOCUMENTATION.md`. Where the main doc explains _how to run_ the system, this doc explains _how the system actually thinks_.
 
@@ -22,10 +22,10 @@ This document captures investigated conceptual questions about the CentIT system
 
 **Source files inspected:**
 
-- `smsys.backend/main/models/FiscalYears.py`
-- `smsys.backend/main/views/FiscalYearViews.py`
-- `smsys.backend/main/views/closing/AcademicYearCloseView.py`
-- `smsys.backend/main/views/closing/UndoAcademicYearClosingView.py`
+- `backend/main/models/FiscalYears.py`
+- `backend/main/views/FiscalYearViews.py`
+- `backend/main/views/closing/AcademicYearCloseView.py`
+- `backend/main/views/closing/UndoAcademicYearClosingView.py`
 
 ### 1.1 Model layer (`main/models/FiscalYears.py`)
 
@@ -142,11 +142,11 @@ Academic Year = a Nepali-calendar bounded session, **per-school**, **per-faculty
 
 **Source files inspected:**
 
-- `smsys.backend/main/models/Student.py`
-- `smsys.backend/main/views/StudentViews.py` (lines 384–428, `promoteClass`)
-- `smsys.backend/main/models/Invoice.py`
-- `smsys.backend/main/models/Ledger.py`
-- `smsys.backend/main/views/closing/AcademicYearCloseView.py`
+- `backend/main/models/Student.py`
+- `backend/main/views/StudentViews.py` (lines 384–428, `promoteClass`)
+- `backend/main/models/Invoice.py`
+- `backend/main/models/Ledger.py`
+- `backend/main/views/closing/AcademicYearCloseView.py`
 
 ### 2.1 What promotion actually does
 
@@ -330,11 +330,11 @@ The schema already supports every flavour of this report cleanly. No schema chan
 
 **Source files inspected:**
 
-- `smsys/src/components/views/reports/enrollments/students/enrollments_history/index.jsx`
-- `smsys/src/components/searchbars/StudentSearch.jsx`
-- `smsys/src/components/searchbars/StudentSearchForm.jsx`
-- `smsys/src/contexts/SearchContext.jsx`
-- `smsys.backend/main/views/search/StudentSearchView.py`
+- `frontend/src/components/views/reports/enrollments/students/enrollments_history/index.jsx`
+- `frontend/src/components/searchbars/StudentSearch.jsx`
+- `frontend/src/components/searchbars/StudentSearchForm.jsx`
+- `frontend/src/contexts/SearchContext.jsx`
+- `backend/main/views/search/StudentSearchView.py`
 
 **Short answer:** Yes — possible, and the backend is already ~70% set up for it. The trap is the same `Student.academic_year`-is-mutable problem from §2/§3. Below is the logic.
 
@@ -455,11 +455,11 @@ if academic_year and includes_education_level:
 
 **Frontend (3 edits, opt-in via prop):**
 
-- `smsys/src/components/views/reports/enrollments/students/enrollments_history/index.jsx` — passes `useAcademicYear={true}` to `<StudentSearch>`.
-- `smsys/src/components/searchbars/StudentSearch.jsx` — accepts `useAcademicYear` prop, forwards to `<StudentSearchForm>`. `studentSearchFormState.academic_year` was already present and flows into the API payload via `...cleanClassInfo(studentSearch)`.
-- `smsys/src/components/searchbars/StudentSearchForm.jsx` — when `useAcademicYear={true}`, renders a new "Academic Year" `<FilterSection>` containing the existing `<ClosedAcademicYearSelectInput showRunning={true}>`. A name-remapping `onChange` adapter routes the value into `studentSearch.academic_year` (matches the form-state field and the backend's `academic_year` param).
+- `frontend/src/components/views/reports/enrollments/students/enrollments_history/index.jsx` — passes `useAcademicYear={true}` to `<StudentSearch>`.
+- `frontend/src/components/searchbars/StudentSearch.jsx` — accepts `useAcademicYear` prop, forwards to `<StudentSearchForm>`. `studentSearchFormState.academic_year` was already present and flows into the API payload via `...cleanClassInfo(studentSearch)`.
+- `frontend/src/components/searchbars/StudentSearchForm.jsx` — when `useAcademicYear={true}`, renders a new "Academic Year" `<FilterSection>` containing the existing `<ClosedAcademicYearSelectInput showRunning={true}>`. A name-remapping `onChange` adapter routes the value into `studentSearch.academic_year` (matches the form-state field and the backend's `academic_year` param).
 
-**Backend (`smsys.backend/main/views/search/StudentSearchView.py`):**
+**Backend (`backend/main/views/search/StudentSearchView.py`):**
 
 1. New imports: `ClassInfo`, `AcademicYear`.
 2. New helper `classInfoOwnQuery(school_id, data)` — same matching logic as `byClassInfoQuery` but applied directly on `ClassInfo` (no `class_info__` prefix). Used to resolve the historical class-IDs that match the user-picked EL / grade / section / etc.
@@ -480,15 +480,15 @@ if academic_year and includes_education_level:
 
 **Source files inspected:**
 
-- `smsys.backend/main/models/Invoice.py` → `StudentInvoice`
-- `smsys.backend/main/models/Ledger.py` → `StudentLedger`, `LedgerPosting`
-- `smsys.backend/main/models/Fee.py` → `FeeTitle`, `Fee`
-- `smsys.backend/main/methods/getStudentInvoiceDetails.py` + `getStudentLedgerDetails.py`
-- `smsys.backend/main/views/InvoiceViews.py` → `getTrialBalance`
-- `smsys.backend/main/views/LedgerViews.py` → `calculateStudentLedger`, `mergeLedgers`, `calculateTotalPaid`
-- `smsys.backend/main/constants/payment.py`
-- `smsys.backend/main/serializers/InvoiceSerializer.py`
-- `smsys.backend/main/serializers/LedgerSerializer.py`
+- `backend/main/models/Invoice.py` → `StudentInvoice`
+- `backend/main/models/Ledger.py` → `StudentLedger`, `LedgerPosting`
+- `backend/main/models/Fee.py` → `FeeTitle`, `Fee`
+- `backend/main/methods/getStudentInvoiceDetails.py` + `getStudentLedgerDetails.py`
+- `backend/main/views/InvoiceViews.py` → `getTrialBalance`
+- `backend/main/views/LedgerViews.py` → `calculateStudentLedger`, `mergeLedgers`, `calculateTotalPaid`
+- `backend/main/constants/payment.py`
+- `backend/main/serializers/InvoiceSerializer.py`
+- `backend/main/serializers/LedgerSerializer.py`
 
 ### 5.1 What the schema already preserves (data side is solid)
 
@@ -640,4 +640,4 @@ This is a **display-layer change only** — no schema migration, no JSON-shape c
 ---
 
 _Last updated: 2026-05-23._
-_Authored from direct source-code inspection of the `Cent-New` checkout._
+_Authored from direct source-code inspection of this repository._

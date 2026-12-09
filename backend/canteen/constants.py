@@ -2,7 +2,7 @@
 
 Kept in ONE place because three layers have to agree on every number here — the
 models' `choices`, the views that label a row, and the frontend's dropdowns
-(`smsys/src/configs/canteen.js`). When you change one file, change the other.
+(`frontend/src/configs/canteen.js`). When you change one file, change the other.
 """
 
 # ------------------------------------------------------------- who runs it
@@ -85,7 +85,7 @@ TXN_CHOICES = (
 )
 CHARGE_KINDS = (TXN_PURCHASE, TXN_POSTING)
 
-# Nepali months, 1 = Baisakh. Matches smsys/src/components/inputs/options/months.js.
+# Nepali months, 1 = Baisakh. Matches frontend/src/components/inputs/options/months.js.
 MONTH_NAMES = {
     1: "Baisakh", 2: "Jestha", 3: "Ashad", 4: "Shrawan", 5: "Bhadra", 6: "Ashoj",
     7: "Kartik", 8: "Mangsir", 9: "Poush", 10: "Magh", 11: "Falgun", 12: "Chaitra",
@@ -116,7 +116,7 @@ FOOD_CHOICES = (
 
 # ------------------------------------------------------------------- pages
 # The canteen's pages, numbered exactly as the frontend numbers them
-# (smsys/src/configs/permissions PERMISSIONS.CANTEEN). A member of staff holds
+# (frontend/src/configs/permissions PERMISSIONS.CANTEEN). A member of staff holds
 # them in Staff.permissions, a canteen user in CanteenUser.permissions, and a
 # school admin holds every one. views/BaseViews.CanteenBaseView.gate checks
 # them on every request, so a page left off the menu is also refused here.

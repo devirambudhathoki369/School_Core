@@ -1,1 +1,1 @@
-SMSYS BACKEND
+# SchoolCore backend

@@ -97,7 +97,7 @@ class TokenTests(MobileTestMixin, TestCase):
         forged = token[:-4] + ("AAAA" if not token.endswith("AAAA") else "BBBB")
         self.assertEqual(self.get("me", forged).status_code, 401)
         cookie_only = self.api()
-        cookie_only.cookies["smsys"] = token
+        cookie_only.cookies["schoolcore"] = token
         self.assertEqual(cookie_only.get("/api/mobile/v1/me").status_code, 401)
 
     def test_an_access_token_expires_after_fifteen_minutes(self):

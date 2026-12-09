@@ -152,9 +152,9 @@ class BusTrackingTests(SimpleTestCase):
     def test_names_come_from_the_provider_and_fall_back_to_the_id(self):
         positions = [{**self.position, "deviceId": 501}, {**self.position, "deviceId": 502}]
         with patch(FOLLOWED, return_value={501: {14}, 502: {14}}), patch(POSITIONS, return_value=positions), \
-                patch(NAMES, return_value={501: "Divine Sano Bus"}):
+                patch(NAMES, return_value={501: "Sano Bus"}):
             names = [bus["name"] for bus in school_buses({"schools": {}}, 14)["buses"]]
-        self.assertEqual(names, ["Bus 502", "Divine Sano Bus"])
+        self.assertEqual(names, ["Bus 502", "Sano Bus"])
 
     def test_a_provider_that_will_not_list_devices_costs_only_the_names(self):
         # `device_names` here is the real function (imported above); only the
@@ -473,7 +473,7 @@ class BusGroupTests(SimpleTestCase):
         return [bus["id"] for bus in assignments(config or self.config, school)]
 
     def test_the_school_is_the_number_a_group_name_ends_in(self):
-        for name, school in (("Jivanpremy_25", 25), ("SCHOOL_39", 39), (" purandharacademy_67 ", 67), ("Divine_Temple_45", 45)):
+        for name, school in (("Hillside_25", 25), ("SCHOOL_39", 39), (" riversideacademy_67 ", 67), ("Sunrise_Valley_45", 45)):
             self.assertEqual(school_of_group(name), school)
         for name in ("Spare trackers", "Fleet_", "_", "Fleet_0", "Fleet_2a", "Fleet 25", "25", "Fleet_-5", "Fleet_²", "Fleet_1234567890", "", None, 25):
             self.assertIsNone(school_of_group(name), name)

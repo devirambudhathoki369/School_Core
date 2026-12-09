@@ -1,8 +1,8 @@
 {
   "support": {
-    "name": "Cent IT Solutions Pvt. Ltd.",
+    "name": "SchoolCore",
     "product": "SchoolCore · School Management System",
-    "address": "Madannagar, Tulsipur-6, Dang, Lumbini",
+    "address": "",
     "open_days": "Sunday – Friday",
     "open_time": "9:00 AM – 5:00 PM",
     "open_from_hour": 9,
@@ -10,11 +10,11 @@
     "closed_weekdays": [
       5
     ],
-    "contact": "9815582814",
-    "email": "centit37@gmail.com",
-    "website": "https://nirsabi.com",
-    "whatsapp_contact": "https://wa.me/9815582814?text=Hi CentIT team, I need support for ",
-    "fb_page_id": "61579363944373",
+    "contact": "",
+    "email": "",
+    "website": "",
+    "whatsapp_contact": "",
+    "fb_page_id": "",
     "checklist": [
       "The page you were on (e.g. Payment ▸ Student).",
       "A screenshot showing the error message.",
@@ -125,7 +125,7 @@
         "Print any bill to check it before a whole batch is printed."
       ],
       "tips": [
-        "The school's name, PAN and dates are held by CentIT — contact support to have those corrected."
+        "The school's name, PAN and dates are held by SchoolCore support — contact them to have those corrected."
       ],
       "order": 30
     },

@@ -71,7 +71,7 @@ The legacy synchronous GET full/school endpoints remain compatible. The page
 uses background generation and polling so proxy/worker request timeouts do not
 interrupt preparation. One generation runs at a time across all workers,
 enforced with a filesystem lock. Jobs use a private local directory
-(`DATABASE_BACKUP_DIR`, default `/tmp/smsys-database-backups`); completed downloads
+(`DATABASE_BACKUP_DIR`, default `/tmp/schoolcore-database-backups`); completed downloads
 expire after one hour, and expired artifacts are pruned when another job starts.
 Workers must share this directory. Generation does not survive a worker process
 restart; retry if a deploy interrupts a preparing job.

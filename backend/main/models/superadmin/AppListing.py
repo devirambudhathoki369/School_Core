@@ -1,15 +1,15 @@
 """Per-school mobile app listing details, for the per-app privacy policy.
 
 SchoolCore is not shipped as one app. Each school that takes the mobile
-product gets its own Play build (`com.centit.rolpasunlight.app`,
-`com.centit.divineacademy.app`, …), and Google Play requires every one of those
-listings to point at a privacy policy that names *that* app — a policy headed
-"SchoolCore" on a listing called "Rolpa Sunlight" is a review rejection.
+product gets its own Play build (`com.example.sunrise.app`, …), and Google
+Play requires every one of those listings to point at a privacy policy that
+names *that* app — a policy headed "SchoolCore" on a listing called "Sunrise
+Academy" is a review rejection.
 
 This row carries what differs between those listings. Every field is optional:
 a school with no row at all still gets a correct policy, because the serializer
 falls back to the school's own name and contact details. So the feature works
-for all ~40 app schools on day one, and a row only has to be created when the
+for every school on day one, and a row only has to be created when the
 Play listing name genuinely differs from the school name.
 """
 
@@ -24,7 +24,7 @@ class SchoolAppListing(Model):
     )
     # Name as it appears on the store listing. Blank -> the school's own name.
     app_name = CharField(max_length=120, blank=True, default="")
-    # e.g. com.centit.rolpasunlight.app — recorded so the policy can name the
+    # e.g. com.example.sunrise.app — recorded so the policy can name the
     # exact package a reviewer is looking at.
     package_name = CharField(max_length=160, blank=True, default="")
     # What the app does, in the store's words. Blank -> a sentence built from

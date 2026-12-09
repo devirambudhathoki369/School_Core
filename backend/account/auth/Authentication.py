@@ -19,7 +19,7 @@ import sentry_sdk
 from .context import users_context
 from .standing import NOT_AT_SCHOOL, SCHOOL_ROLES, in_standing, records_in_standing
 
-COOKIE_NAME = "smsys"
+COOKIE_NAME = "schoolcore"
 # Methods that change nothing; the cross-site check leaves them alone.
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS", "TRACE")
 

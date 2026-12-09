@@ -8,8 +8,8 @@ timeout = 180
 
 reload = False
 
-accesslog = "/var/log/gunicorn/smsys-backend-access.log"
-errorlog = "/var/log/gunicorn/smsys-backend-error.log"
+accesslog = "/var/log/gunicorn/schoolcore-backend-access.log"
+errorlog = "/var/log/gunicorn/schoolcore-backend-error.log"
 
 access_log_format = (
     "%({X-Real-IP}i)s %(l)s %(u)s %(t)s \"%(r)s\" %(s)s %(b)s \"%(f)s\" \"%(a)s\" %(D)s %(p)s"

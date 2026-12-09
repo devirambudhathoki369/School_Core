@@ -20,7 +20,7 @@ the school's office PC, or a Raspberry Pi at the gate.
 
     # 3. Forward reads to the server
     python uhf_bridge.py run --serial COM3 \
-        --server https://backend.nirsabi.com \
+        --server https://<your SchoolCore server> \
         --reader-id UHF10E-GATE-01 --reader-key <key>
 
 `listen` is deliberately the first command. Every UHF reader formats its output
@@ -345,9 +345,9 @@ def main():
 
     sp = sub.add_parser("run", help="forward reads to the server")
     add_source_args(sp)
-    sp.add_argument("--server", default=os.environ.get("CENTIT_SERVER"))
-    sp.add_argument("--reader-id", default=os.environ.get("CENTIT_READER_ID"))
-    sp.add_argument("--reader-key", default=os.environ.get("CENTIT_READER_KEY"))
+    sp.add_argument("--server", default=os.environ.get("SCHOOLCORE_SERVER"))
+    sp.add_argument("--reader-id", default=os.environ.get("SCHOOLCORE_READER_ID"))
+    sp.add_argument("--reader-key", default=os.environ.get("SCHOOLCORE_READER_KEY"))
     sp.add_argument("--direction", choices=("in", "out"))
     sp.add_argument("--dry-run", action="store_true",
                     help="extract tags and print, but send nothing")
