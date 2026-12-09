@@ -11,7 +11,7 @@ from account.auth.Authentication import (
 
 #
 from main.views.BaseViews import SecuredAPIView
-from .BaseViews import SharedLibraryMixin
+from ..methods.sharedLibraries import usable_libraries
 from ..models.Book import BookCopy, BookIssue
 
 
@@ -25,7 +25,7 @@ BOOK_SEARCH_FIELDS = [
 ]
 
 
-class BookCopySearchView(SecuredAPIView, SharedLibraryMixin):
+class BookCopySearchView(SecuredAPIView):
     """
     Actual physical books search for issue!
     """
@@ -39,13 +39,10 @@ class BookCopySearchView(SecuredAPIView, SharedLibraryMixin):
         title = request.data.get("title")
 
         if school_id and library_id:
-            q = Q(is_active=True)
-            sharedLibQ = self.sharedLibraryQ(school_id)
-            qBL = Q(book__library=library_id)
-            if sharedLibQ:
-                q &= qBL
-            else:
-                q &= Q(book__school=school_id) & qBL
+            # the library asked for, if it is one the school lends from: its
+            # own, or one shared to it by the school that owns it
+            q = Q(is_active=True, book__library=library_id)
+            q &= Q(book__library__in=usable_libraries(school_id))
             q &= Q(is_lost=False, is_damaged=False)
             if accession_no:
                 q &= Q(id=accession_no)

@@ -147,8 +147,12 @@ class BookIssueView(SecuredAPIView):
                             },
                             status=status.HTTP_400_BAD_REQUEST,
                         )
+                    # a renewal moves the due date and nothing else: not the
+                    # book, the borrower or the dates the loan began with
                     s = BookIssueSerializer(
-                        instance=item, data=request.data, partial=True
+                        instance=item,
+                        data={"school": school_id, "due_date": new_due_date},
+                        partial=True,
                     )
                     if s.is_valid():
                         s.save()

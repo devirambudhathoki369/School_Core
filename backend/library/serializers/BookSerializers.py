@@ -19,6 +19,7 @@ from main.constants.payment import LIBRARY_FINE
 #
 from ..models.Book import Book, BookCopy, BookIssue
 from ..methods.guestSchools import borrower_school_ids
+from ..methods.sharedLibraries import usable_libraries
 
 
 class BookEntrySerializer(serializers.ModelSerializer):
@@ -83,6 +84,11 @@ class BookIssueSerializer(serializers.ModelSerializer):
                 self.fields[field] = serializers.IntegerField(
                     required=False, allow_null=True
                 )
+        # an accession number is a global id: only a copy in a library this
+        # school lends from (its own, or one shared to it) can be issued
+        self.fields["book"] = serializers.PrimaryKeyRelatedField(
+            queryset=BookCopy.objects.filter(book__library__in=usable_libraries(school_id))
+        )
 
     def validate(self, attrs):
         student = attrs.get("student")

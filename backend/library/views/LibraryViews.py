@@ -1,4 +1,3 @@
-from django.db.models import Q
 
 #
 from rest_framework.response import Response
@@ -11,12 +10,12 @@ from account.auth.Authentication import (
 from main.views.BaseViews import SecuredAPIView
 
 #
-from .BaseViews import SharedLibraryMixin
+from ..methods.sharedLibraries import usable_libraries
 from ..models.Library import Library
 from ..serializers.LibrarySerializers import LibrarySerializer
 
 
-class LibraryView(SecuredAPIView, SharedLibraryMixin):
+class LibraryView(SecuredAPIView):
     authentication_classes = (AdminTokenAuthentication, StaffTokenAuthentication)
 
     def get(self, request, preferences=False):
@@ -31,12 +30,10 @@ class LibraryView(SecuredAPIView, SharedLibraryMixin):
             RETURN_FIELDS.append("preferences")
 
         if school_id:
-            q = Q(school=school_id)
-            sharedLibQ = self.sharedLibraryQ(school_id)
-            q |= sharedLibQ or Q()
+            # its own libraries and any shared to it (methods/sharedLibraries)
+            libraries = usable_libraries(school_id)
             if id:
-                q &= Q(id=id)
-            libraries = Library.objects.filter(q)
+                libraries = libraries.filter(id=id)
             if as_options:
                 libraries = libraries.values(*RETURN_FIELDS)
                 libraries = [{"value": e["id"], "name": e["name"]} for e in libraries]
