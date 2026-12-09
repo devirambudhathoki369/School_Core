@@ -184,7 +184,7 @@ class ClassViews(SecuredAPIView):
         no year filter, so where a class had no timetable for the year it had
         just moved into, last year's answered — and a teacher kept the class,
         and its subjects, in Marks Entry for a year after they stopped teaching
-        it. Measured on production: 393 classes across 53 schools.
+        it.
 
         A timetable belonging to an earlier year now grants nothing. Where a
         school has not yet built this year's timetable its teachers see no

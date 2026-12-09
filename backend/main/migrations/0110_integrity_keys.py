@@ -1,9 +1,9 @@
-# Rules the real data already keeps, now enforced by the database.
+# Rules the models already state, now enforced by the database.
 #
-# Every rule was measured on a copy of production first. Not atomic, and built
-# CONCURRENTLY, so writes carry on during the build. A rule whose data no longer
-# holds on the day is skipped with a warning rather than stopping the deploy;
-# `manage.py normalization_audit` lists whatever is still missing.
+# Not atomic, and built CONCURRENTLY, so writes carry on during the build. A
+# rule whose data no longer holds on the day is skipped with a warning rather
+# than stopping the deploy; `manage.py normalization_audit` lists whatever is
+# still missing.
 #
 # These are plain indexes and constraints, not Meta.constraints, on purpose: DRF
 # turns a model's unique rules into serializer validators, and that would change

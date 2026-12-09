@@ -1,4 +1,5 @@
-# The unique rules real data could not take until normalization_cleanup has run.
+# The unique rules a database holding duplicates cannot take until
+# normalization_cleanup has run.
 #
 # On a database that still holds duplicates, each rule is skipped with a warning and
 # the deploy carries on. The cleanup command adds them once the data is clean, and

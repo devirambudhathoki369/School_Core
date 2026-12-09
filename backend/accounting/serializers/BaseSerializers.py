@@ -95,8 +95,7 @@ class BaseEntrySerializer(serializers.ModelSerializer):
         A journal is Dr = Cr by definition. A line may carry a negative
         amount -- schools write "less" lines and reverse an income by a
         negative credit -- so the sides are compared as signed sums, which is
-        what every report adds up. Measured on the production copy before
-        this was enforced: every live voucher passes.
+        what every report adds up.
         """
         rows = attrs.get("particulars")
         if rows is None:

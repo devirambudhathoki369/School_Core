@@ -1,4 +1,4 @@
-# Rules the real data already keeps, now enforced by the database (2026-12-09):
+# Rules the models already state, now enforced by the database (2026-12-09):
 #
 #   1. A coded column holds one of its codes. 71 columns carry `choices` that
 #      only the forms knew; a raw insert, a restore or a view that sets the
@@ -17,8 +17,8 @@
 #   3. A live journal balances: its debits equal its credits, checked when the
 #      transaction commits, so lines may be written in any order.
 #
-# Every rule was measured on real data before it was written. Voided journals
-# are left out of the balance rule: they no longer count in any book.
+# Voided journals are left out of the balance rule: they no longer count in
+# any book.
 #
 # The same way as 0110 and 0111: not atomic, unique keys built CONCURRENTLY,
 # checks and keys added NOT VALID and then validated, so the scan runs under a
