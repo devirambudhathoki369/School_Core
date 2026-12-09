@@ -10,3 +10,7 @@
 *service_account*.json
 google-services.json
 GoogleService-Info.plist
+
+# Python environments, never part of the repo
+.venv*/
+venv*/
