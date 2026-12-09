@@ -444,16 +444,16 @@ FIELD_ENCRYPTION_KEYS = [
     key.strip() for key in os.environ.get("FIELD_ENCRYPTION_KEYS", "").split(",") if key.strip()
 ]
 
-# Whether a ZKTeco reader with no push_comm_key may still use /iclock/*.
-# Off until every reader (and its Device row) has a key: a keyless device is
-# identified only by its serial, so anyone who knows it can read the card
-# numbers and PINs queued for it and post punches as it. Turn on with
 # Phase 3 of the normalization (main/services/fee_lines.py): fee sums read
 # from the line tables instead of the JSON. Leave it off until
 # `manage.py normalization_audit` is clean on this database.
 NORMALIZED_READS = os.environ.get("NORMALIZED_READS", "false").lower() == "true"
 
-# ICLOCK_REQUIRE_PUSH_KEY=true once the fleet is keyed.
+# Whether a ZKTeco reader with no push_comm_key may still use /iclock/*. A
+# keyless reader is identified only by its serial, so anyone who knows it can
+# read the card numbers and PINs queued for it and post punches as it. Turn on
+# (ICLOCK_REQUIRE_PUSH_KEY=true) once every reader and its Device row has a
+# key; `manage.py check --deploy` warns while one does not.
 ICLOCK_REQUIRE_PUSH_KEY = (
     os.environ.get("ICLOCK_REQUIRE_PUSH_KEY", "false").lower() == "true"
 )

@@ -44,8 +44,11 @@ school user out of the portal.
 - `/iclock/*` (ZKTeco terminals) are plain Django views without a limit: many
   terminals of a school share one address and push in bursts, and a limit
   there would drop attendance. Their protection is the per-device push key
-  (`ICLOCK_REQUIRE_PUSH_KEY`, see `docs/ZKTECO_AC_PUSH.md`). For a hard cap
-  on floods, use nginx `limit_req` in front.
+  (`ICLOCK_REQUIRE_PUSH_KEY`, see `docs/ZKTECO_AC_PUSH.md`): 30 wrong keys for
+  one serial from one address in 10 minutes and that serial is refused (429)
+  from there for the rest of the window, so a terminal with a mistyped key
+  locks out only itself. For a hard cap on floods, use nginx `limit_req` in
+  front.
 
 ## Mobile API (`/api/mobile/v1/`)
 

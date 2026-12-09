@@ -10,6 +10,8 @@ from django.conf import settings
 from django.utils import timezone
 from zoneinfo import ZoneInfo
 
+from account.throttles import FailureCounter, client_address
+
 from ..models.Device import Device
 from ..services.DeviceReg import DeviceRegistry
 from ..services.AttendanceReg import AttendanceIngest
@@ -26,6 +28,14 @@ NEPAL_TZ = ZoneInfo("Asia/Kathmandu")
 
 # shared
 
+# Wrong push keys, counted per address AND serial. A ZKTeco comm key is a short
+# number, so without a count a known serial's key could simply be tried until
+# it fits. Several terminals of a school share one address: counting the
+# serial too means a terminal with a mistyped key locks out only itself, never
+# its neighbours. While blocked even the right key is refused, or the block
+# would still answer "that one was right".
+WRONG_PUSH_KEYS = FailureCounter("iclock-key", limit=30, seconds=10 * 60)
+
 
 def _check_push_key(request):
     # Register devices through the authenticated management API. Unknown
@@ -33,6 +43,9 @@ def _check_push_key(request):
     sn = request.GET.get("SN")
     if not sn or len(sn) > 32:
         return HttpResponseBadRequest("invalid SN")
+    who = f"{client_address(request)}|{sn}"
+    if WRONG_PUSH_KEYS.blocked(who):
+        return HttpResponse("too many wrong pushcommkeys; try again later", status=429)
 
     device = (
         Device.objects.filter(serial_number=sn)
@@ -49,6 +62,7 @@ def _check_push_key(request):
 
     given = request.headers.get("X-Reader-Key") or request.GET.get("pushcommkey", "") or ""
     if not hmac.compare_digest(given.encode(), expected.encode()):
+        WRONG_PUSH_KEYS.record(who)
         return HttpResponseForbidden("invalid pushcommkey")
     return None
 

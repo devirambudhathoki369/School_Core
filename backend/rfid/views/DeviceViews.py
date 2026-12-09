@@ -3,7 +3,9 @@ from datetime import timedelta
 from django.utils import timezone
 from django.db.models import Case, When, Value, BooleanField, Count
 
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
+from account.auth.UserRole import UserRoles
 from account.auth.Authentication import (
     SuperAdminTokenAuthentication,
     AdminTokenAuthentication,
@@ -19,6 +21,26 @@ from ..serializers.DeviceSerializer import DeviceSerializer
 # this window it's effectively offline (the stored `state` is sticky and can't
 # be trusted on its own).
 ONLINE_WINDOW_SECONDS = 180
+
+# A reader's secrets: with one of these and the serial, anything can post
+# punches or scans as that reader. Only the superadmin, who sets them up on the
+# reader, ever sees them.
+SECRET_FIELDS = ("push_comm_key", "reader_key")
+
+
+def is_superadmin(request):
+    return getattr(request, "user_role", None) == UserRoles.ROLE_SUPERADMIN
+
+
+def without_secrets(row):
+    return {key: value for key, value in row.items() if key not in SECRET_FIELDS}
+
+
+def refuse_unless_superadmin(request):
+    """Registering or editing a reader names its school and its key: the
+    superadmin's reader setup screen does that, nobody else."""
+    if not is_superadmin(request):
+        raise PermissionDenied("Only the superadmin registers and edits card readers.")
 
 
 class DeviceView(SecuredAPIView):
@@ -65,9 +87,12 @@ class DeviceView(SecuredAPIView):
             .order_by("-last_seen")
             .values()
         )
+        if not is_superadmin(request):
+            devices = [without_secrets(row) for row in devices]
         return Response(devices)
 
     def post(self, request):
+        refuse_unless_superadmin(request)
         s = DeviceSerializer(data=request.data)
         if s.is_valid():
             s.save()
@@ -85,6 +110,7 @@ class DeviceView(SecuredAPIView):
     EDITABLE_FIELDS = ("serial_number", "alias", "ip_address", "firmware")
 
     def put(self, request):
+        refuse_unless_superadmin(request)
         device_id = request.data.get("id")
         if not device_id:
             return self.RESPONSE__INVALID_REQUEST
