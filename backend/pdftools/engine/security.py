@@ -345,13 +345,17 @@ def kept_words(chars, text, boxes):
     return words
 
 
-_HIDDEN_FONTS = {}
-
-
 def hidden_font(pdf):
-    """A font whose letters have no ink, for text that is there to be found, not seen."""
-    if id(pdf) in _HIDDEN_FONTS:
-        return _HIDDEN_FONTS[id(pdf)]
+    """A font whose letters have no ink, for text that is there to be found, not seen.
+
+    Built once per document and kept on the document itself, so it goes when
+    the document does. (It used to be kept by id(pdf): a document made after
+    one was freed can get the same id, and was handed the dead one's font,
+    which failed the save.)
+    """
+    font = getattr(pdf, "_hidden_font", None)
+    if font is not None:
+        return font
     from fontTools.fontBuilder import FontBuilder
     from fontTools.ttLib.tables._g_l_y_f import Glyph
 
@@ -396,8 +400,7 @@ def hidden_font(pdf):
             ],
         )
     )
-    _HIDDEN_FONTS.clear()  # one document is being written at a time
-    _HIDDEN_FONTS[id(pdf)] = font
+    pdf._hidden_font = font
     return font
 
 

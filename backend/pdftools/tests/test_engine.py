@@ -1,5 +1,6 @@
 """What the tools make, looked at: pages, words, and what must be gone."""
 
+import gc
 import http.server
 import io
 import json
@@ -162,6 +163,24 @@ class RedactTests(EngineCase):
         self.assertNotIn("secret99", found)
         self.assertNotIn("secret99".encode("utf-16-be").hex(), found)
         self.assertIn("Salary", self.text(path))
+
+    def test_a_document_never_gets_another_documents_font(self):
+        with pikepdf.new() as first:
+            font = security.hidden_font(first)
+            self.assertIs(security.hidden_font(first), font)  # one per document
+        freed = id(first)
+        del first, font
+        gc.collect()
+        # a new document on the freed one's id, as happens in a long-lived worker
+        held, again = [], pikepdf.new()
+        while id(again) != freed and len(held) < 5000:
+            held.append(again)
+            again = pikepdf.new()
+        font = security.hidden_font(again)
+        self.assertTrue(font.is_owned_by(again))
+        again.add_blank_page()
+        again.pages[0].add_resource(font, pikepdf.Name.Font)
+        again.save(io.BytesIO())
 
     def test_copies_of_it_elsewhere_go_too(self):
         with pikepdf.open(io.BytesIO(a_pdf(2, text="Salary secret99"))) as pdf:
